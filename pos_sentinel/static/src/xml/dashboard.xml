@@ -113,11 +113,17 @@
                          style="border-top-color:#22C55E !important;">
                         <div class="card-body text-center py-3">
                             <div class="text-muted small mb-1"><i class="fa fa-lock me-1"/>Integrity</div>
-                            <div t-if="integrity.tampered_count == 0" class="o_kpi_value text-success">
+                            <div t-if="integrity.tampered_count > 0" class="o_kpi_value text-danger fs-4">
+                                <t t-esc="integrity.tampered_count"/> TAMPERED
+                            </div>
+                            <div t-elif="integrity.is_overdue" class="o_kpi_value text-warning">
+                                <i class="fa fa-clock-o"/>
+                            </div>
+                            <div t-else="" class="o_kpi_value text-success">
                                 <i class="fa fa-check-circle"/>
                             </div>
-                            <div t-else="" class="o_kpi_value text-danger fs-4">
-                                <t t-esc="integrity.tampered_count"/> TAMPERED
+                            <div class="small text-warning mt-1" t-if="integrity.is_overdue and integrity.last_check">
+                                Weekly check overdue
                             </div>
                             <div class="small text-muted mt-1" t-if="integrity.last_check">
                                 Checked: <t t-esc="formatDate(integrity.last_check)"/>
@@ -220,7 +226,7 @@
                                 <span class="text-danger fw-semibold me-2">LIVE</span>
                                 Recent High-Risk Events
                             </span>
-                            <span class="badge bg-danger rounded-pill"><t t-esc="recentCritical.length"/></span>
+                            <span class="badge bg-danger text-white rounded-pill"><t t-esc="recentCritical.length"/></span>
                         </div>
                         <div class="card-body p-0" style="max-height:320px;overflow-y:auto;">
                             <table class="table table-sm table-hover mb-0">
@@ -228,7 +234,7 @@
                                     <tr>
                                         <th>Time</th>
                                         <th>Type</th>
-                                        <th>User</th>
+                                        <th>Cashier</th>
                                         <th>Risk</th>
                                         <th class="text-end">Score</th>
                                     </tr>
@@ -240,7 +246,7 @@
                                         <td><t t-esc="evt.user_name"/></td>
                                         <td>
                                             <span t-attf-class="badge #{getRiskBadgeClass(evt.risk_level)}">
-                                                <t t-esc="(evt.risk_level || '').toUpperCase()"/>
+                                                <t t-esc="getRiskLabel(evt.risk_level)"/>
                                             </span>
                                         </td>
                                         <td class="text-end fw-semibold"><t t-esc="formatScore(evt.risk_score)"/></td>

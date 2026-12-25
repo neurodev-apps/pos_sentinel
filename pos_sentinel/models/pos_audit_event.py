@@ -1,16 +1,19 @@
 # -*- coding: utf-8 -*-
 
-import hmac
 import json
 import logging
 import secrets
+from collections import deque
 from datetime import timedelta
+from urllib.parse import parse_qs, urlparse
+
+import requests
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 from .pos_audit_engine import (
-    get_sentinel_salt, compute_event_hash, compute_event_hash_v2,
+    compute_event_hash, compute_event_hash_v2,
     HASH_VERSION_HMAC_CHAIN, _CHAIN_LOCK_KEY,
 )
 
@@ -19,6 +22,18 @@ _logger = logging.getLogger(__name__)
 # Module-level token — only code within this module can know it.
 # Used to gate the context-flag bypass for hash writes and integrity marks.
 _SENTINEL_WRITE_TOKEN = secrets.token_hex(16)
+
+# Who was at the till, for raw SQL over "pos_audit_event pae": the employee that
+# entered a PIN or, without them, the user.
+CASHIER_JOIN = """
+            JOIN res_users ru ON pae.user_id = ru.id
+            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+            LEFT JOIN hr_employee he ON pae.employee_id = he.id"""
+CASHIER_NAME = "COALESCE(he.name, rp.name, ru.login)"
+CASHIER_GROUP = "he.id, CASE WHEN he.id IS NULL THEN ru.id END, " + CASHIER_NAME
+
+# Rows that the integrity check reads per query.
+CHECK_BATCH = 1000
 
 EVENT_TYPES = [
     ('void_line', 'Line Void'),
@@ -114,6 +129,20 @@ class PosAuditEvent(models.Model):
         string='Employee',
         readonly=True,
         ondelete='set null',
+    )
+    signed_session_id = fields.Integer(
+        string='Session ID (signed)',
+        readonly=True,
+        copy=False,
+        help='Database ID of the session when the event happened. This is what the '
+             'hash covers, so it stays even if the session is deleted later.',
+    )
+    signed_order_id = fields.Integer(
+        string='Order ID (signed)',
+        readonly=True,
+        copy=False,
+        help='Database ID of the order when the event happened. This is what the '
+             'hash covers, so it stays even if the order is deleted later.',
     )
 
     # ── Event data ───────────────────────────────────────────────
@@ -257,13 +286,27 @@ class PosAuditEvent(models.Model):
         store=True,
     )
 
-    @api.depends('event_type', 'create_date', 'user_id')
+    @api.depends('event_type', 'create_date', 'user_id', 'employee_id')
     def _compute_event_label(self):
-        type_map = dict(EVENT_TYPES)
+        """Stored, to search by it: always in English."""
         for rec in self:
-            date_str = rec.create_date.strftime('%Y-%m-%d %H:%M') if rec.create_date else ''
-            user_name = rec.user_id.name or ''
-            rec.event_label = f"[{type_map.get(rec.event_type, '')}] {user_name} — {date_str}"
+            rec.event_label = rec._describe(dict(EVENT_TYPES))
+
+    @api.depends('event_type', 'create_date', 'user_id', 'employee_id')
+    @api.depends_context('lang', 'tz')
+    def _compute_display_name(self):
+        """The same, in the language and with the clock of the reader."""
+        labels = self._get_labels('event_type')
+        for rec in self:
+            rec.display_name = rec._describe(labels)
+
+    def _describe(self, labels):
+        date_str = (
+            fields.Datetime.context_timestamp(self, self.create_date).strftime('%Y-%m-%d %H:%M')
+            if self.create_date else ''
+        )
+        user_name = self.employee_id.name or self.user_id.name or ''
+        return f"[{labels.get(self.event_type, '')}] {user_name} — {date_str}"
 
     # ── Immutability: triple-layer protection ────────────────────
 
@@ -333,8 +376,8 @@ class PosAuditEvent(models.Model):
             return compute_event_hash_v2(self.env, {
                 'user_id': self.user_id.id,
                 'event_type': self.event_type,
-                'pos_session_id': self.pos_session_id.id or 0,
-                'pos_order_id': self.pos_order_id.id or 0,
+                'pos_session_id': self.signed_session_id,
+                'pos_order_id': self.signed_order_id,
                 'company_id': self.company_id.id if self.company_id else False,
                 'amount': self.amount,
                 'risk_level': self.risk_level,
@@ -347,8 +390,8 @@ class PosAuditEvent(models.Model):
             self.env,
             user_id=self.user_id.id,
             event_type=self.event_type,
-            pos_session_id=self.pos_session_id.id or 0,
-            pos_order_id=self.pos_order_id.id or 0,
+            pos_session_id=self.signed_session_id,
+            pos_order_id=self.signed_order_id,
             create_date=self.create_date,
             details=self.details or '',
         )
@@ -424,11 +467,9 @@ class PosAuditEvent(models.Model):
         def _safe_int_id(v):
             if isinstance(v, bool):
                 return False
-            if isinstance(v, int):
-                return v
             if isinstance(v, str) and v.isdigit():
-                return int(v)
-            return False
+                v = int(v)
+            return v if isinstance(v, int) and 0 < v < 2 ** 31 else False
 
         session_id_raw = vals.get('pos_session_id', False)
         order_id_raw = vals.get('pos_order_id', False)
@@ -442,41 +483,62 @@ class PosAuditEvent(models.Model):
         product_id = _safe_int_id(product_id_raw)
         employee_id = _safe_int_id(employee_id_raw)
 
-        # Preserve original local IDs in details for forensic auditing
+        # The till reports a few seconds later: by then the order it deleted is
+        # gone, and linking the event to it would fail. The signed ID keeps it.
+        def _still_there(model, record_id):
+            return bool(record_id) and self.env[model].sudo().browse(record_id).exists().id
+
+        linked_session_id = _still_there('pos.session', session_id)
+        linked_order_id = _still_there('pos.order', order_id)
+        config_id = _still_there('pos.config', config_id)
+        product_id = _still_there('product.product', product_id)
+        employee_id = _still_there('hr.employee', employee_id)
+
+        # Preserve original local IDs in details for forensic auditing, along with
+        # the cashier: the details are part of the signature.
+        extra = {}
         if isinstance(order_id_raw, str) and not order_id:
+            extra['_local_pos_order_id'] = order_id_raw
+        if employee_id:
+            extra['_employee_id'] = employee_id
+        if extra:
             try:
                 details_dict = json.loads(details_json) if details_json else {}
+                details_dict.update(extra)
             except Exception:
-                details_dict = {}
-            details_dict['_local_pos_order_id'] = order_id_raw
+                details_dict = extra
             details_json = json.dumps(details_dict, ensure_ascii=False, default=str)
 
         # PS-CR-06: company of the AFFECTED record, not the user's active company.
         # Backend callers may pass company_id explicitly; otherwise derive it
         # from the order / session / config; fall back to env.company.
         company_id = vals.get('company_id')
-        if not company_id and order_id:
-            order = self.env['pos.order'].browse(order_id)
-            company_id = order.company_id.id if order.exists() else False
-        if not company_id and session_id:
-            session = self.env['pos.session'].browse(session_id)
-            company_id = session.company_id.id if session.exists() else False
+        if not company_id and linked_order_id:
+            company_id = self.env['pos.order'].browse(linked_order_id).company_id.id
+        if not company_id and linked_session_id:
+            company_id = self.env['pos.session'].browse(linked_session_id).company_id.id
         if not company_id and config_id:
-            config = self.env['pos.config'].browse(config_id)
-            company_id = config.company_id.id if config.exists() else False
+            company_id = self.env['pos.config'].browse(config_id).company_id.id
         if not company_id:
             company_id = self.env.company.id
+
+        # The till reports its amounts in its own currency.
+        till = (self.env['pos.session'].sudo().browse(linked_session_id)
+                or self.env['pos.config'].sudo().browse(config_id))
+        currency = till.currency_id or self.env['res.company'].browse(company_id).currency_id
 
         create_vals = {
             'event_type': event_type,
             'user_id': user_id,
-            'pos_session_id': session_id,
-            'pos_order_id': order_id,
+            'pos_session_id': linked_session_id,
+            'pos_order_id': linked_order_id,
+            'signed_session_id': session_id or 0,
+            'signed_order_id': order_id or 0,
             'pos_config_id': config_id,
             'employee_id': employee_id,
             'product_id': product_id,
             'amount': vals.get('amount', 0.0),
-            'currency_id': vals.get('currency_id', self.env.company.currency_id.id),
+            'currency_id': vals.get('currency_id') or currency.id,
             'details': details_json,
             'company_id': company_id,
         }
@@ -493,26 +555,15 @@ class PosAuditEvent(models.Model):
         if 'quantity' in vals:
             create_vals['quantity'] = vals.get('quantity', 0.0)
 
-        # ── After-hours detection (global) ─────────────────────
-        try:
-            after_hours_info = self.env['pos.scoring.engine']._evaluate_after_hours_global()
-            if after_hours_info['is_after_hours']:
-                create_vals['is_after_hours'] = True
-                # Boost the risk score and re-map the level
-                boost = after_hours_info['boost']
-                if boost > 0 and create_vals.get('risk_score', 0) > 0:
-                    new_score = min(create_vals['risk_score'] + boost, 100.0)
-                    create_vals['risk_score'] = round(new_score, 2)
-                    create_vals['risk_level'] = self.env['pos.scoring.engine']._score_to_level(new_score)
-        except Exception as e:
-            _logger.warning("POS Sentinel: after-hours evaluation failed: %s", e)
-
         # ── Compute risk score via Neuro-Scoring Engine ──────────
+        # With the rules and the clock of the company of the event.
+        engine = self.env['pos.scoring.engine'].with_company(company_id)
         try:
-            scoring = self.env['pos.scoring.engine'].compute_risk(
+            scoring = engine.compute_risk(
                 event_type, {
                     'amount': vals.get('amount', 0.0),
                     'user_id': user_id,
+                    'employee_id': employee_id,
                     'pos_session_id': session_id,
                 }
             )
@@ -523,54 +574,73 @@ class PosAuditEvent(models.Model):
             create_vals['risk_score'] = 0.0
             create_vals['risk_level'] = 'none'
 
+        # ── After-hours boost, on top of the score of the rules ──
+        try:
+            after_hours_info = engine._evaluate_after_hours_global()
+            if after_hours_info['is_after_hours']:
+                create_vals['is_after_hours'] = True
+                boost = after_hours_info['boost']
+                if boost > 0 and create_vals['risk_score'] > 0:
+                    new_score = min(create_vals['risk_score'] + boost, 100.0)
+                    create_vals['risk_score'] = round(new_score, 2)
+                    create_vals['risk_level'] = engine._score_to_level(new_score)
+        except Exception as e:
+            _logger.warning("POS Sentinel: after-hours evaluation failed: %s", e)
+
         create_vals['hash'] = ''
 
         try:
-            # PS-CR-02: serialise the chain and read the tail hash atomically so
-            # concurrent transactions never link to the same predecessor.
-            self.env.cr.execute('SELECT pg_advisory_xact_lock(%s)', (_CHAIN_LOCK_KEY,))
-            self.env.cr.execute('SELECT hash FROM pos_audit_event ORDER BY id DESC LIMIT 1')
-            row = self.env.cr.fetchone()
-            previous_hash = (row[0] if row else '') or ''
-            create_vals['previous_hash'] = previous_hash
-            create_vals['hash_version'] = HASH_VERSION_HMAC_CHAIN
-
-            record = self.sudo().create(create_vals)
-
-            # PS-CR-01: HMAC-SHA256 over the full payload using the real
-            # create_date and the stored company/risk values.
-            create_date_str = (
-                record.create_date.strftime('%Y-%m-%d %H:%M:%S')
-                if record.create_date else ''
-            )
-            audit_hash = compute_event_hash_v2(self.env, {
-                'user_id': user_id,
-                'event_type': event_type,
-                'pos_session_id': session_id or 0,
-                'pos_order_id': order_id or 0,
-                'company_id': record.company_id.id if record.company_id else False,
-                'amount': create_vals.get('amount') or 0.0,
-                'risk_level': create_vals.get('risk_level') or '',
-                'create_date': create_date_str,
-                'details': details_json,
-                'previous_hash': previous_hash,
-            })
-            record._write_hash(audit_hash)
-            # Persist the signed hash immediately so the record is durable and
-            # raw-SQL readers (the integrity cron) always see the final value.
-            record.flush_recordset(['hash', 'previous_hash', 'hash_version'])
-
-            # Dispatch real-time alert for high/critical events
-            if record.risk_level in ('high', 'critical'):
-                try:
-                    record._maybe_dispatch_alert()
-                except Exception as e:
-                    _logger.warning("POS Sentinel: alert dispatch failed: %s", e)
-
-            return record
+            # The savepoint keeps a failure of the audit away from the sale: without
+            # it, one failed query leaves the whole transaction unusable.
+            with self.env.cr.savepoint():
+                record = self._create_signed(create_vals)
         except Exception as e:
             _logger.critical("POS Sentinel: failed to create audit event: %s", e)
             return self.env['pos.audit.event']
+
+        # Dispatch real-time alert for high/critical events
+        if record.risk_level in ('high', 'critical'):
+            try:
+                record._maybe_dispatch_alert()
+            except Exception as e:
+                _logger.warning("POS Sentinel: alert dispatch failed: %s", e)
+        return record
+
+    def _chain_tail(self):
+        """Take the chain lock and return the hash of the last event (PS-CR-02).
+
+        The lock lasts until the transaction ends, so nobody else can add an event
+        meanwhile. But this transaction may have started before the lock was granted,
+        and it does not see what others committed since then: reading the tail only
+        with its own cursor hangs two events from the same predecessor, and the check
+        would report the second one as tampered.
+        """
+        last = 'SELECT id, hash FROM pos_audit_event ORDER BY id DESC LIMIT 1'
+        self.env.cr.execute('SELECT pg_advisory_xact_lock(%s)', (_CHAIN_LOCK_KEY,))
+        self.env.cr.execute(last)
+        own = self.env.cr.fetchone() or (0, '')
+        with self.env.registry.cursor() as fresh:
+            fresh.execute(last)
+            committed = fresh.fetchone() or (0, '')
+        return max(own, committed, key=lambda row: row[0])[1] or ''
+
+    def _create_signed(self, create_vals):
+        """Insert an event as the next link of the chain, with its signature."""
+        previous_hash = self._chain_tail()
+        record = self.sudo().create({
+            **create_vals,
+            'previous_hash': previous_hash,
+            'hash_version': HASH_VERSION_HMAC_CHAIN,
+        })
+        # PS-CR-01: HMAC-SHA256 over what was really stored. The database keeps the
+        # amount rounded to the currency: signing the value received instead makes
+        # the check fail on every sale by weight or with a percentage.
+        record.flush_recordset()
+        record.invalidate_recordset()
+        record._write_hash(record._recompute_hash())
+        # Raw-SQL readers (the integrity check) must always see the final value.
+        record.flush_recordset(['hash', 'previous_hash', 'hash_version'])
+        return record
 
     # ── Real-time Alerts (v1.5) ──────────────────────────────────
 
@@ -580,8 +650,9 @@ class PosAuditEvent(models.Model):
         Called from create_event when risk_level is 'high' or 'critical'.
         Reads ir.config_parameter for settings.
 
-        Errors are logged but never propagated — alerting is a best-effort
-        side-effect that must never break event creation.
+        The alert leaves once the event is committed. Before that, a slow mail
+        server would keep the sale waiting, and with it all the other tills, that
+        queue for the lock of the chain.
         """
         self.ensure_one()
         ICP = self.env['ir.config_parameter'].sudo()
@@ -593,13 +664,35 @@ class PosAuditEvent(models.Model):
         if threshold == 'critical' and self.risk_level != 'critical':
             return  # only critical alerts allowed
 
+        registry, env_args = self.env.registry, (self.env.uid, self.env.context, self.env.su)
+
+        @self.env.cr.postcommit.add
+        def send_alert():
+            try:
+                with registry.cursor() as cr:
+                    api.Environment(cr, *env_args)[self._name].browse(self.id)._dispatch_alert()
+            except Exception as e:
+                _logger.warning("POS Sentinel: alert dispatch failed: %s", e)
+
+    def _dispatch_alert(self):
+        """Send the alert by email and webhook.
+
+        Errors are logged but never propagated — alerting is a best-effort
+        side-effect that must never break the operation that caused it.
+
+        Returns the list of what could not be delivered, for the test alert.
+        """
+        self.ensure_one()
+        ICP = self.env['ir.config_parameter'].sudo()
+        errors = []
+
         # Email
         email_to = ICP.get_param('pos_sentinel.alert_email_to', '')
         if email_to:
             try:
-                self._send_alert_email(email_to)
+                errors.append(self._send_alert_email(email_to))
             except Exception as e:
-                _logger.warning("POS Sentinel: email alert failed: %s", e)
+                errors.append(_('Email: %s', e))
 
         # Webhook
         webhook_url = ICP.get_param('pos_sentinel.alert_webhook_url', '')
@@ -608,25 +701,42 @@ class PosAuditEvent(models.Model):
                 webhook_format = ICP.get_param(
                     'pos_sentinel.alert_webhook_format', 'generic',
                 )
-                self._send_alert_webhook(webhook_url, webhook_format)
+                errors.append(self._send_alert_webhook(webhook_url, webhook_format))
             except Exception as e:
-                _logger.warning("POS Sentinel: webhook alert failed: %s", e)
+                errors.append(_('Webhook: %s', type(e).__name__))
+
+        errors = [error for error in errors if error]
+        for error in errors:
+            _logger.warning("POS Sentinel: alert of event %s not delivered. %s", self.id, error)
+        return errors
+
+    @api.model
+    def _get_labels(self, field_name):
+        """Names of the values of a selection, in the language of the reader."""
+        return dict(self._fields[field_name]._description_selection(self.env))
+
+    def _get_event_type_label(self):
+        self.ensure_one()
+        return self._get_labels('event_type').get(self.event_type, self.event_type)
 
     def _send_alert_email(self, email_to):
-        """Send the alert email using the mail.template."""
+        """Send the alert email using the mail.template. Returns what went wrong."""
         self.ensure_one()
         template = self.env.ref(
             'pos_sentinel.email_template_pos_sentinel_alert',
             raise_if_not_found=False,
         )
         if not template:
-            _logger.warning("POS Sentinel: email template not found")
-            return
-        template.send_mail(
+            return _('Email: the template of the alert no longer exists.')
+        mail_id = template.send_mail(
             self.id,
             force_send=True,
             email_values={'email_to': email_to},
         )
+        # Once sent, the email deletes itself.
+        mail = self.env['mail.mail'].sudo().browse(mail_id).exists()
+        if mail.state == 'exception':
+            return _('Email: %s', mail.failure_reason or mail.failure_type)
 
     @api.model
     def _is_safe_webhook_url(self, url):
@@ -638,7 +748,6 @@ class PosAuditEvent(models.Model):
         """
         import ipaddress
         import socket
-        from urllib.parse import urlparse
         try:
             parsed = urlparse(url or '')
             if parsed.scheme != 'https' or not parsed.hostname:
@@ -657,28 +766,19 @@ class PosAuditEvent(models.Model):
 
         Supported formats: generic, slack, telegram, discord. The payload
         is shaped so that the most common bots/tools accept it as-is.
+
+        Returns what went wrong.
         """
         self.ensure_one()
-        try:
-            import requests
-        except ImportError:
-            _logger.warning("POS Sentinel: 'requests' library not available")
-            return
-
         # PS-CR-05: validate the destination before any network call.
         if not self._is_safe_webhook_url(url):
-            _logger.warning(
-                "POS Sentinel: webhook URL rejected (must be https to a public host)"
-            )
-            return
+            return _('Webhook: the URL must be https and lead to a public host.')
 
-        type_label = dict(self._fields['event_type'].selection).get(
-            self.event_type, self.event_type,
-        )
+        type_label = self._get_event_type_label()
         emoji = '🚨' if self.risk_level == 'critical' else '⚠️'
         title = f"{emoji} POS Sentinel — {self.risk_level.upper()}"
         message = (
-            f"*{type_label}* by *{self.user_id.name}* "
+            f"*{type_label}* by *{self.employee_id.name or self.user_id.name}* "
             f"at *{self.pos_config_id.name or 'POS'}*\n"
             f"Amount: {self.amount or 0:.2f} · Score: {self.risk_score}/100"
         )
@@ -692,10 +792,11 @@ class PosAuditEvent(models.Model):
                 ],
             }
         elif fmt == 'telegram':
-            # Telegram bots expect chat_id; we send a generic text payload
+            # sendMessage wants the chat, that comes in the URL (?chat_id=…). As plain
+            # text: with Markdown it rejects any name that has an underscore.
             payload = {
-                'text': f"{title}\n{message}",
-                'parse_mode': 'Markdown',
+                'text': f"{title}\n{message}".replace('*', ''),
+                'chat_id': ''.join(parse_qs(urlparse(url).query).get('chat_id', [])[:1]),
             }
         elif fmt == 'discord':
             payload = {
@@ -713,6 +814,7 @@ class PosAuditEvent(models.Model):
                 'risk_level': self.risk_level,
                 'risk_score': self.risk_score,
                 'user': self.user_id.name,
+                'employee': self.employee_id.name or '',
                 'pos_config': self.pos_config_id.name,
                 'amount': self.amount,
                 'currency': self.currency_id.name,
@@ -721,17 +823,16 @@ class PosAuditEvent(models.Model):
                 'message': f"{title} — {message}",
             }
 
+        # PS-MD-01: name only the host. The path carries the webhook secret, and the
+        # text of the exceptions of requests includes the whole URL.
+        host = urlparse(url).hostname
         try:
             # PS-CR-05: don't follow redirects (could bounce to an internal host).
             response = requests.post(url, json=payload, timeout=5, allow_redirects=False)
-            response.raise_for_status()
         except requests.exceptions.RequestException as e:
-            # PS-MD-01: log only the host — the path carries the webhook secret.
-            from urllib.parse import urlparse
-            _logger.warning(
-                "POS Sentinel: webhook POST failed (host=%s): %s",
-                urlparse(url).netloc, e,
-            )
+            return _('Webhook: no connection with %(host)s (%(error)s).', host=host, error=type(e).__name__)
+        if not 200 <= response.status_code < 300:
+            return _('Webhook: %(host)s answered with error %(code)s.', host=host, code=response.status_code)
 
     @api.model
     def _send_test_alert(self):
@@ -742,11 +843,10 @@ class PosAuditEvent(models.Model):
         webhook_url = ICP.get_param('pos_sentinel.alert_webhook_url', '')
 
         if not email_to and not webhook_url:
-            from odoo.exceptions import UserError
-            raise UserError(
-                "Configure at least one alert channel "
-                "(email or webhook) before sending a test."
-            )
+            raise UserError(_(
+                'Configure at least one alert channel '
+                '(email or webhook) before sending a test.'
+            ))
 
         # Find or create a sample critical event for the test
         sample = self.search([('risk_level', '=', 'critical')], limit=1)
@@ -755,19 +855,14 @@ class PosAuditEvent(models.Model):
         if not sample:
             sample = self.search([], limit=1)
         if not sample:
-            from odoo.exceptions import UserError
-            raise UserError(
-                "No POS audit events exist yet. Create at least one event "
-                "before sending a test alert."
-            )
+            raise UserError(_(
+                'No POS audit events exist yet. Create at least one event '
+                'before sending a test alert.'
+            ))
 
-        if email_to:
-            sample._send_alert_email(email_to)
-        if webhook_url:
-            fmt = ICP.get_param(
-                'pos_sentinel.alert_webhook_format', 'generic',
-            )
-            sample._send_alert_webhook(webhook_url, fmt)
+        errors = sample._dispatch_alert()
+        if errors:
+            raise UserError(_('The test alert was not delivered.\n\n%s', '\n'.join(errors)))
         return True
 
     # ── Batch event logging (called from OWL frontend) ─────────
@@ -808,8 +903,8 @@ class PosAuditEvent(models.Model):
                 except Exception:
                     event_data = dict(event_data, details={})
             try:
-                self.create_event(event_type, event_data)
-                created += 1
+                if self.create_event(event_type, event_data):
+                    created += 1
             except Exception as e:
                 _logger.warning(
                     "POS Sentinel: failed to log event %s: %s",
@@ -821,11 +916,12 @@ class PosAuditEvent(models.Model):
 
     @api.model
     def _cron_verify_integrity(self):
-        """Scheduled action: verify hash integrity of recent audit events.
+        """Scheduled action: verify the signature and the chain of the audit events.
 
-        Processes events from the last 7 days in batches of 1000 using
-        raw SQL for performance. Marks tampered records and persists
-        results for the dashboard.
+        Walks the table in id order with raw SQL, one query per page. A single long
+        query does not work here: whatever else is read with the same cursor in
+        between, such as the signing secret in a process that just started, discards
+        the rows still pending. The check would end there and report that all is well.
         """
         # PS-MD-03: window configurable; 0 (default) = verify the FULL history.
         ICP = self.env['ir.config_parameter'].sudo()
@@ -834,78 +930,37 @@ class PosAuditEvent(models.Model):
         except (ValueError, TypeError):
             window_days = 0
 
-        where = ''
-        params = ()
-        if window_days > 0:
-            where = 'WHERE create_date >= %s'
-            params = (fields.Datetime.now() - timedelta(days=window_days),)
-
         # No company filter: the hash chain is global, so the whole table is
         # walked in id order to verify chain continuity (PS-CR-02).
-        self.env.cr.execute("""
-            SELECT id, user_id, event_type, pos_session_id, pos_order_id,
-                   create_date, details, hash, company_id, amount, risk_level,
-                   previous_hash, hash_version
-            FROM pos_audit_event
-            """ + where + """
-            ORDER BY id ASC
-        """, params)
-
+        last_id, last_hash = self._chain_link_before(window_days)
+        recent = deque([last_hash], maxlen=CHECK_BATCH)
         total = 0
         tampered_ids = []
-        BATCH = 1000
-        prev_stored_hash = ''  # hash of the preceding row — for the chain check
 
         while True:
-            rows = self.env.cr.fetchmany(BATCH)
+            self.env.cr.execute("""
+                SELECT id, user_id, event_type, pos_session_id, pos_order_id,
+                       signed_session_id, signed_order_id, create_date, details,
+                       hash, company_id, amount, risk_level, previous_hash, hash_version
+                  FROM pos_audit_event
+                 WHERE id > %s
+                 ORDER BY id
+                 LIMIT %s
+            """, (last_id, CHECK_BATCH))
+            rows = self.env.cr.dictfetchall()
             if not rows:
                 break
-            total += len(rows)
             for row in rows:
-                (log_id, user_id, event_type, session_id, order_id,
-                 create_date, details, stored_hash, company_id, amount,
-                 risk_level, previous_hash, hash_version) = row
-                create_date_str = create_date.strftime('%Y-%m-%d %H:%M:%S') if create_date else ''
-                tampered = False
-
-                if (hash_version or 1) >= 2:
-                    expected = compute_event_hash_v2(self.env, {
-                        'user_id': user_id,
-                        'event_type': event_type,
-                        'pos_session_id': session_id or 0,
-                        'pos_order_id': order_id or 0,
-                        'company_id': company_id or False,
-                        'amount': amount or 0.0,
-                        'risk_level': risk_level or '',
-                        'create_date': create_date_str,
-                        'details': details or '',
-                        'previous_hash': previous_hash,
-                    })
-                    # Chain link: previous_hash must equal the prior row's hash.
-                    if (previous_hash or '') != (prev_stored_hash or ''):
-                        tampered = True
-                else:
-                    expected = compute_event_hash(
-                        self.env,
-                        user_id=user_id,
-                        event_type=event_type,
-                        pos_session_id=session_id or 0,
-                        pos_order_id=order_id or 0,
-                        create_date=create_date,
-                        details=details or '',
-                    )
-
-                if not hmac.compare_digest(stored_hash or '', expected):
-                    tampered = True
-
-                if tampered:
-                    tampered_ids.append(log_id)
+                reason = self._find_tampering(row, recent)
+                if reason:
+                    tampered_ids.append(row['id'])
                     _logger.warning(
                         "POS SENTINEL INTEGRITY ALERT: pos.audit.event id=%s "
-                        "hash/chain mismatch", log_id,
+                        "%s mismatch", row['id'], reason,
                     )
-
-                prev_stored_hash = stored_hash
+                recent.append(row['hash'] or '')
+            total += len(rows)
+            last_id = rows[-1]['id']
 
         # Mark tampered records
         if tampered_ids:
@@ -926,6 +981,64 @@ class PosAuditEvent(models.Model):
             "%d tampered detected",
             total, len(tampered_ids),
         )
+
+    def _chain_link_before(self, window_days):
+        """Return the (id, hash) that the first event to verify hangs from."""
+        if window_days <= 0:
+            return 0, ''
+        since = fields.Datetime.now() - timedelta(days=window_days)
+        self.env.cr.execute("""
+            SELECT id, hash
+              FROM pos_audit_event
+             WHERE id < COALESCE(
+                       (SELECT MIN(id) FROM pos_audit_event WHERE create_date >= %s),
+                       (SELECT MAX(id) + 1 FROM pos_audit_event))
+             ORDER BY id DESC
+             LIMIT 1
+        """, (since,))
+        last_id, last_hash = self.env.cr.fetchone() or (0, '')
+        return last_id, last_hash or ''
+
+    def _find_tampering(self, row, recent):
+        """Compare a row with its signature. Return what does not match, or False.
+
+        :param row: dict read from the table.
+        :param recent: hashes of the rows right before it, the last one at the end.
+        """
+        signed = {
+            'user_id': row['user_id'],
+            'event_type': row['event_type'],
+            'pos_session_id': row['signed_session_id'] or 0,
+            'pos_order_id': row['signed_order_id'] or 0,
+            'details': row['details'] or '',
+        }
+        if (row['hash_version'] or 1) >= 2:
+            create_date = row['create_date']
+            expected = compute_event_hash_v2(self.env, {
+                **signed,
+                'company_id': row['company_id'] or False,
+                'amount': row['amount'] or 0.0,
+                'risk_level': row['risk_level'] or '',
+                'create_date': create_date.strftime('%Y-%m-%d %H:%M:%S') if create_date else '',
+                'previous_hash': row['previous_hash'],
+            })
+            # The event before this one was deleted, or this one was moved. Hanging
+            # from a slightly older event is not that: it is how versions before
+            # 1.12 linked two events created at the same time.
+            previous_hash = row['previous_hash'] or ''
+            if previous_hash != recent[-1] and previous_hash not in recent:
+                return 'chain'
+        else:
+            expected = compute_event_hash(self.env, create_date=row['create_date'], **signed)
+
+        if row['hash'] != expected:
+            return 'hash'
+        # A deleted session or order leaves its link empty. Any other difference
+        # means that somebody pointed the event to another one.
+        if (row['pos_session_id'] or signed['pos_session_id']) != signed['pos_session_id'] \
+                or (row['pos_order_id'] or signed['pos_order_id']) != signed['pos_order_id']:
+            return 'link'
+        return False
 
     # ── Cleanup cron ─────────────────────────────────────────────
 

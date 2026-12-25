@@ -1,17 +1,34 @@
 # -*- coding: utf-8 -*-
 
+import secrets
+
 from . import models
 from . import wizard
 
 
-def uninstall_hook(env):
-    """Clean up system parameters on uninstall.
+def post_init_hook(env):
+    """Create the secret that signs the events before the first one arrives."""
+    from .models.pos_audit_engine import SALT_PARAM
 
-    Audit event records are NOT deleted — they remain as permanent
-    compliance records even after the module is removed.
+    ICP = env['ir.config_parameter'].sudo()
+    if not ICP.get_param(SALT_PARAM):
+        ICP.set_param(SALT_PARAM, secrets.token_hex(32))
+    give_first_role(env)
+
+
+def give_first_role(env):
+    """The menus show up only for those who have a role, and at first nobody has one.
+
+    The administrator starts with it, and hands out the others.
     """
-    from .models.pos_audit_engine import invalidate_salt_cache
+    admin = env.ref('base.user_admin', raise_if_not_found=False)
+    taken = env.ref('pos_sentinel.group_pos_auditor').users.filtered('active')
+    if admin and not taken:
+        env.ref('pos_sentinel.group_pos_security_manager').users = [(4, admin.id)]
 
+
+def uninstall_hook(env):
+    """Clean up system parameters on uninstall."""
     ICP = env['ir.config_parameter'].sudo()
     for key in [
         'pos_sentinel.hash_salt',
@@ -24,5 +41,3 @@ def uninstall_hook(env):
         'pos_sentinel.threshold_critical',
     ]:
         ICP.set_param(key, '')
-
-    invalidate_salt_cache()

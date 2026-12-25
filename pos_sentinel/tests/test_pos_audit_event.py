@@ -108,7 +108,7 @@ class TestPosAuditEvent(TransactionCase):
         from ..models.pos_audit_event import EVENT_TYPES
         for etype, _label in EVENT_TYPES:
             event = self._create_test_event(event_type=etype)
-            self.assertTrue(event.exists(), "Failed to create event type: %s" % etype)
+            self.assertTrue(event.exists(), f"Failed to create event type: {etype}")
             self.assertEqual(event.event_type, etype)
 
     # ── Integrity Cron ───────────────────────────────────────────

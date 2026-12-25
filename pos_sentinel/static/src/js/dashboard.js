@@ -1,35 +1,10 @@
 /** @odoo-module */
 
-import { Component, onMounted, onWillUnmount, useState, useRef } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, useEffect, useState, useRef } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { loadBundle } from "@web/core/assets";
 import { _t } from "@web/core/l10n/translation";
-
-const EVENT_TYPE_KEYS = {
-    void_line: "Line Void",
-    price_override: "Price Override",
-    discount: "Discount",
-    refund: "Refund",
-    cash_in: "Cash In",
-    cash_out: "Cash Out",
-    order_delete: "Order Deleted",
-    line_qty_change: "Qty Changed",
-    payment_change: "Payment Modified",
-    session_open: "Session Open",
-    session_close: "Session Close",
-    order_complete: "Order Complete",
-    manual_price: "Manual Price",
-    negative_qty: "Negative Qty",
-    post_payment_edit: "Post-Payment Edit",
-    sequence_gap: "Sequence Gap",
-    other: "Other",
-};
-
-function getEventTypeLabel(type) {
-    const key = EVENT_TYPE_KEYS[type];
-    return key ? _t(key) : type;
-}
 
 const RISK_COLORS = {
     critical: "#DC3545",
@@ -67,8 +42,18 @@ export class PosSentinelDashboard extends Component {
             byUser: useRef("chartByUser"),
         };
         this.charts = {};
-        this._chartTimeout = null;
         this._liveInterval = null;
+
+        // The charts need their canvas, that is in the page once the data is rendered.
+        useEffect(
+            (byDay) => {
+                if (byDay) {
+                    this.renderCharts();
+                }
+                return () => this.destroyCharts();
+            },
+            () => [!this.state.loading && this.state.data?.by_day]
+        );
 
         onMounted(async () => {
             await loadBundle("web.chartjs_lib");
@@ -77,9 +62,7 @@ export class PosSentinelDashboard extends Component {
         });
 
         onWillUnmount(() => {
-            if (this._chartTimeout) { clearTimeout(this._chartTimeout); this._chartTimeout = null; }
             if (this._liveInterval) { clearInterval(this._liveInterval); this._liveInterval = null; }
-            this.destroyCharts();
         });
     }
 
@@ -97,10 +80,6 @@ export class PosSentinelDashboard extends Component {
             );
             this.state.data = data;
             this.state.loading = false;
-            this._chartTimeout = setTimeout(() => {
-                this._chartTimeout = null;
-                this.renderCharts();
-            }, 0);
         } catch (e) {
             console.error("[POS Sentinel] Dashboard load error:", e);
             this.notification.add(_t("Failed to load dashboard data."), { type: "danger" });
@@ -130,7 +109,6 @@ export class PosSentinelDashboard extends Component {
 
     async onPeriodChange(ev) {
         this.state.period = ev.target.value;
-        this.destroyCharts();
         await this.loadData();
     }
 
@@ -143,12 +121,12 @@ export class PosSentinelDashboard extends Component {
             this.notification.add(_t("No events to export."), { type: "warning" });
             return;
         }
-        const headers = ["Time", "Type", "User", "Risk Level", "Score"];
+        const headers = [_t("Time"), _t("Type"), _t("Cashier"), _t("Risk Level"), _t("Score")];
         const rows = events.map(e => [
             this.formatDate(e.create_date),
             this.getEventTypeLabel(e.event_type),
             e.user_name,
-            (e.risk_level || "").toUpperCase(),
+            this.getRiskLabel(e.risk_level),
             this.formatScore(e.risk_score),
         ]);
         // PS-CR-03: neutralise CSV/formula injection — cells starting with
@@ -217,7 +195,7 @@ export class PosSentinelDashboard extends Component {
         this.charts.byType = new Chart(el, {
             type: "doughnut",
             data: {
-                labels: data.map(d => getEventTypeLabel(d.event_type)),
+                labels: data.map(d => this.getEventTypeLabel(d.event_type)),
                 datasets: [{ data: data.map(d => d.count), backgroundColor: CHART_COLORS.slice(0, data.length), borderWidth: 2 }],
             },
             options: {
@@ -234,7 +212,7 @@ export class PosSentinelDashboard extends Component {
         this.charts.byRisk = new Chart(el, {
             type: "bar",
             data: {
-                labels: data.map(d => (d.risk_level || "none").toUpperCase()),
+                labels: data.map(d => this.getRiskLabel(d.risk_level || "none")),
                 datasets: [{ label: _t("Events"), data: data.map(d => d.count), backgroundColor: data.map(d => RISK_COLORS[d.risk_level] || RISK_COLORS.none), borderRadius: 4 }],
             },
             options: {
@@ -252,7 +230,7 @@ export class PosSentinelDashboard extends Component {
         this.charts.byUser = new Chart(el, {
             type: "bar",
             data: {
-                labels: data.map(d => d.user_name || d.user_login),
+                labels: data.map(d => d.user_name),
                 datasets: [
                     { label: _t("Total Risk Score"), data: data.map(d => parseFloat(d.total_score) || 0), backgroundColor: "#7C3AED", borderRadius: 4 },
                     { label: _t("Events"), data: data.map(d => d.event_count), backgroundColor: "#17A2B8", borderRadius: 4 },
@@ -333,17 +311,19 @@ export class PosSentinelDashboard extends Component {
     get recentCritical() { return this.state.data?.recent_critical || []; }
     get topProducts() { return this.state.data?.top_products || []; }
 
-    getEventTypeLabel(type) { return getEventTypeLabel(type); }
+    getEventTypeLabel(type) { return this.state.data?.labels.event_type[type] || type; }
+    getRiskLabel(level) { return this.state.data?.labels.risk_level[level] || level || ""; }
 
     getRiskBadgeClass(level) {
-        return { critical: "bg-danger", high: "bg-warning text-dark", medium: "bg-info text-dark", low: "bg-secondary", none: "bg-light text-dark" }[level] || "bg-light text-dark";
+        return { critical: "bg-danger text-white", high: "bg-warning text-dark", medium: "bg-info text-dark", low: "bg-secondary text-white", none: "bg-light text-dark" }[level] || "bg-light text-dark";
     }
 
     formatScore(score) { return parseFloat(score || 0).toFixed(1); }
 
     formatDate(dateStr) {
         if (!dateStr) return "";
-        return new Date(dateStr).toLocaleString();
+        // The server sends UTC, without saying so.
+        return new Date(dateStr.replace(" ", "T") + "Z").toLocaleString();
     }
 }
 

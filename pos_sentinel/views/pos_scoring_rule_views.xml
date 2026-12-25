@@ -6,7 +6,7 @@
         <field name="name">pos.scoring.rule.list</field>
         <field name="model">pos.scoring.rule</field>
         <field name="arch" type="xml">
-            <list editable="bottom">
+            <list editable="bottom" open_form_view="True">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="event_type"/>
@@ -41,7 +41,7 @@
                             <field name="sequence"/>
                             <field name="active"/>
                         </group>
-                        <group string="Scope">
+                        <group string="Scope" groups="base.group_multi_company">
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>

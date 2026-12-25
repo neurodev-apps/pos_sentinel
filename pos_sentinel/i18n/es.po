@@ -5,7 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-04-30 04:55+0000\n"
+"POT-Creation-Date: 2026-12-24 00:00+0000\n"
+"PO-Revision-Date: 2026-12-24 00:00+0000\n"
 "Last-Translator: NeuroDev <contacto@neurodev.cl>\n"
 "Language-Team: Spanish <es@li.org>\n"
 "Language: es\n"
@@ -15,477 +16,283 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. module: pos_sentinel
-#: model:ir.model,name:pos_sentinel.model_pos_audit_event
-msgid "POS Audit Event"
-msgstr "Evento de Auditoría POS"
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "% vs prev period"
+msgstr "% frente al período anterior"
 
 #. module: pos_sentinel
-#: model:ir.model,name:pos_sentinel.model_pos_scoring_rule
-msgid "POS Scoring Rule"
-msgstr "Regla de Puntaje POS"
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_justify_wizard.py:0
+msgid "%s event(s) marked as justified."
+msgstr "%s evento(s) marcados como justificados."
 
 #. module: pos_sentinel
-#: model:ir.model,name:pos_sentinel.model_pos_scoring_engine
-msgid "POS Scoring Engine"
-msgstr "Motor de Puntaje POS"
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_justify_wizard.py:0
+msgid "%s events selected"
+msgstr "%s eventos seleccionados"
 
 #. module: pos_sentinel
-#: model:ir.model,name:pos_sentinel.model_pos_sentinel_dashboard
-msgid "POS Sentinel Dashboard Data Provider"
-msgstr "Proveedor de Datos del Panel POS Sentinel"
-
-#. module: pos_sentinel
-#: model:ir.model,name:pos_sentinel.model_pos_sentinel_report_wizard
-msgid "POS Sentinel Report Wizard"
-msgstr "Asistente de Reporte POS Sentinel"
-
-#. module: pos_sentinel
-#: model:ir.module.category,name:pos_sentinel.module_category_pos_sentinel
-msgid "POS Sentinel"
-msgstr "POS Sentinel"
-
-#. module: pos_sentinel
-#: model:res.groups,name:pos_sentinel.group_pos_auditor
-msgid "POS Auditor"
-msgstr "Auditor POS"
-
-#. module: pos_sentinel
-#: model:res.groups,name:pos_sentinel.group_pos_security_manager
-msgid "POS Security Manager"
-msgstr "Gerente de Seguridad POS"
-
-#. module: pos_sentinel
-#: model:res.groups,comment:pos_sentinel.group_pos_auditor
-msgid "Read-only access to POS audit events and the fraud dashboard."
-msgstr "Acceso de solo lectura a eventos de auditoría POS y al panel de fraude."
-
-#. module: pos_sentinel
-#: model:res.groups,comment:pos_sentinel.group_pos_security_manager
-msgid "Full access: configure scoring rules, view all events and dashboard, run integrity checks."
-msgstr "Acceso completo: configurar reglas de puntaje, ver todos los eventos y el panel, ejecutar verificaciones de integridad."
-
-#. module: pos_sentinel
-#: model:ir.rule,name:pos_sentinel.rule_pos_audit_event_company_auditor
-msgid "POS Audit Event: Company Access (Auditor)"
-msgstr "Evento de Auditoría POS: Acceso por Compañía (Auditor)"
-
-#. module: pos_sentinel
-#: model:ir.rule,name:pos_sentinel.rule_pos_audit_event_company_manager
-msgid "POS Audit Event: Company Access (Security Manager)"
-msgstr "Evento de Auditoría POS: Acceso por Compañía (Gerente de Seguridad)"
-
-#. module: pos_sentinel
-#: model:ir.rule,name:pos_sentinel.rule_pos_scoring_rule_company
-msgid "POS Scoring Rule: Company Access"
-msgstr "Regla de Puntaje POS: Acceso por Compañía"
-
-#. module: pos_sentinel
-#: model:ir.actions.act_window,name:pos_sentinel.action_pos_audit_event
-msgid "POS Audit Events"
-msgstr "Eventos de Auditoría POS"
-
-#. module: pos_sentinel
-#: model:ir.actions.act_window,name:pos_sentinel.action_pos_scoring_rule
-msgid "Scoring Rules"
-msgstr "Reglas de Puntaje"
-
-#. module: pos_sentinel
-#: model:ir.actions.act_window,name:pos_sentinel.action_pos_sentinel_report_wizard
-msgid "Generate Report"
-msgstr "Generar Reporte"
-
-#. module: pos_sentinel
-#: model:ir.actions.client,name:pos_sentinel.action_pos_sentinel_dashboard
-msgid "POS Sentinel Dashboard"
-msgstr "Panel POS Sentinel"
-
-#. module: pos_sentinel
-#: model:ir.actions.report,name:pos_sentinel.action_report_sentinel_pdf
-msgid "POS Sentinel Report"
+#: model:ir.actions.report,print_report_name:pos_sentinel.action_report_sentinel_pdf
+msgid "'POS_Sentinel_Report_%s_%s' % (object.date_from.strftime('%Y%m%d'), object.date_to.strftime('%Y%m%d'))"
 msgstr ""
 
 #. module: pos_sentinel
-#: model:ir.cron,name:pos_sentinel.cron_verify_integrity
-msgid "POS Sentinel: Verify Event Integrity"
+#: model:ir.actions.report,print_report_name:pos_sentinel.action_report_sentinel_shift_pdf
+msgid "'POS_Sentinel_Shift_%s' % object.pos_session_id.name.replace('/', '_')"
 msgstr ""
 
 #. module: pos_sentinel
-#: model:ir.cron,name:pos_sentinel.cron_cleanup_report
-msgid "POS Sentinel: Retention Report"
+#: model:mail.template,body_html:pos_sentinel.email_template_pos_sentinel_alert
+msgid ""
+"<div style=\"margin:0;padding:0;font-family:Arial,sans-serif;background:#f4f4f4;\">\n"
+"  <div style=\"max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);\">\n"
+"    <t t-set=\"sentinel_hdr_color\" t-value=\"'dc3545' if object.risk_level == 'critical' else 'fd7e14'\"/>\n"
+"    <div t-att-style=\"'background:#' + sentinel_hdr_color + ';color:#fff;padding:24px 32px;'\">\n"
+"      <div style=\"font-size:14px;letter-spacing:2px;opacity:0.9;\">POS SENTINEL ALERT</div>\n"
+"      <h1 style=\"margin:8px 0 0;font-size:24px;line-height:1.2;\">\n"
+"        <t t-if=\"object.risk_level == 'critical'\">🚨 Critical Risk Detected</t>\n"
+"        <t t-else=\"\">⚠️ High Risk Detected</t>\n"
+"      </h1>\n"
+"      <div style=\"margin-top:8px;font-size:13px;opacity:0.95;\">\n"
+"        Score: <b><t t-out=\"object.risk_score\"/>/100</b> · <t t-out=\"format_datetime(object.create_date, tz=object.user_id.tz or 'UTC')\"/>\n"
+"      </div>\n"
+"    </div>\n"
+"    <div style=\"padding:28px 32px;color:#333;\">\n"
+"      <table style=\"width:100%;border-collapse:collapse;font-size:14px;\">\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;width:38%;\">Event Type</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;\"><t t-out=\"object._get_event_type_label()\"/></td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Cashier</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;\"><t t-out=\"object.employee_id.name or object.user_id.name or '—'\"/></td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">POS Configuration</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;\"><t t-out=\"object.pos_config_id.name or '—'\"/></td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Amount</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;color:#dc3545;\">\n"
+"            <t t-if=\"object.amount\" t-out=\"object.currency_id.symbol or ''\"/>\n"
+"            <t t-out=\"'%.2f' % (object.amount or 0)\"/>\n"
+"          </td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Company</td>\n"
+"          <td style=\"padding:10px 0;\"><t t-out=\"object.company_id.name or '—'\"/></td>\n"
+"        </tr>\n"
+"      </table>\n"
+"      <div style=\"margin-top:24px;padding:14px 18px;background:#fff8e1;border-left:4px solid #ffa726;border-radius:4px;font-size:13px;color:#5d4037;\">\n"
+"        <b>Recommendation:</b> Review this event in the POS Sentinel dashboard\n"
+"        and contact the cashier if needed. The event is permanently recorded\n"
+"        in an immutable, SHA-256 signed audit log.\n"
+"      </div>\n"
+"      <div style=\"margin-top:24px;text-align:center;\">\n"
+"        <a t-attf-href=\"/odoo/action-pos_sentinel.action_pos_audit_event/{{ object.id }}\" style=\"display:inline-block;background:#875A7B;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;font-weight:600;\">\n"
+"          View Event in Dashboard\n"
+"        </a>\n"
+"      </div>\n"
+"    </div>\n"
+"    <div style=\"padding:16px 32px;background:#fafafa;color:#999;font-size:11px;text-align:center;border-top:1px solid #eee;\">\n"
+"      POS Sentinel — Behavioral Fraud Detection · NeuroDev<br/>\n"
+"      <a href=\"https://neurodev.cl\" style=\"color:#875A7B;text-decoration:none;\">neurodev.cl</a>\n"
+"    </div>\n"
+"  </div>\n"
+"</div>\n"
+"        "
 msgstr ""
+"<div style=\"margin:0;padding:0;font-family:Arial,sans-serif;background:#f4f4f4;\">\n"
+"  <div style=\"max-width:600px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);\">\n"
+"    <t t-set=\"sentinel_hdr_color\" t-value=\"'dc3545' if object.risk_level == 'critical' else 'fd7e14'\"/>\n"
+"    <div t-att-style=\"'background:#' + sentinel_hdr_color + ';color:#fff;padding:24px 32px;'\">\n"
+"      <div style=\"font-size:14px;letter-spacing:2px;opacity:0.9;\">ALERTA DE POS SENTINEL</div>\n"
+"      <h1 style=\"margin:8px 0 0;font-size:24px;line-height:1.2;\">\n"
+"        <t t-if=\"object.risk_level == 'critical'\">🚨 Riesgo crítico detectado</t>\n"
+"        <t t-else=\"\">⚠️ Riesgo alto detectado</t>\n"
+"      </h1>\n"
+"      <div style=\"margin-top:8px;font-size:13px;opacity:0.95;\">\n"
+"        Puntaje: <b><t t-out=\"object.risk_score\"/>/100</b> · <t t-out=\"format_datetime(object.create_date, tz=object.user_id.tz or 'UTC')\"/>\n"
+"      </div>\n"
+"    </div>\n"
+"    <div style=\"padding:28px 32px;color:#333;\">\n"
+"      <table style=\"width:100%;border-collapse:collapse;font-size:14px;\">\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;width:38%;\">Tipo de evento</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;\"><t t-out=\"object._get_event_type_label()\"/></td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Cajero</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;\"><t t-out=\"object.employee_id.name or object.user_id.name or '—'\"/></td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Punto de venta</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;\"><t t-out=\"object.pos_config_id.name or '—'\"/></td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Monto</td>\n"
+"          <td style=\"padding:10px 0;font-weight:600;color:#dc3545;\">\n"
+"            <t t-if=\"object.amount\" t-out=\"object.currency_id.symbol or ''\"/>\n"
+"            <t t-out=\"'%.2f' % (object.amount or 0)\"/>\n"
+"          </td>\n"
+"        </tr>\n"
+"        <tr style=\"border-bottom:1px solid #eee;\">\n"
+"          <td style=\"padding:10px 0;color:#666;\">Compañía</td>\n"
+"          <td style=\"padding:10px 0;\"><t t-out=\"object.company_id.name or '—'\"/></td>\n"
+"        </tr>\n"
+"      </table>\n"
+"      <div style=\"margin-top:24px;padding:14px 18px;background:#fff8e1;border-left:4px solid #ffa726;border-radius:4px;font-size:13px;color:#5d4037;\">\n"
+"        <b>Recomendación:</b> revise este evento en el panel de POS Sentinel y converse\n"
+"        con el cajero si corresponde. El evento queda registrado de forma permanente\n"
+"        en un registro de auditoría inmutable, firmado con SHA-256.\n"
+"      </div>\n"
+"      <div style=\"margin-top:24px;text-align:center;\">\n"
+"        <a t-attf-href=\"/odoo/action-pos_sentinel.action_pos_audit_event/{{ object.id }}\" style=\"display:inline-block;background:#875A7B;color:#fff;padding:12px 28px;text-decoration:none;border-radius:6px;font-weight:600;\">\n"
+"          Ver el evento en el panel\n"
+"        </a>\n"
+"      </div>\n"
+"    </div>\n"
+"    <div style=\"padding:16px 32px;background:#fafafa;color:#999;font-size:11px;text-align:center;border-top:1px solid #eee;\">\n"
+"      POS Sentinel, detección de fraude por comportamiento · NeuroDev<br/>\n"
+"      <a href=\"https://neurodev.cl\" style=\"color:#875A7B;text-decoration:none;\">neurodev.cl</a>\n"
+"    </div>\n"
+"  </div>\n"
+"</div>\n"
+"        "
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_root
-msgid "POS Sentinel"
-msgstr "POS Sentinel"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "<i class=\"fa fa-check-circle\"/> Justified by"
+msgstr "<i class=\"fa fa-check-circle\"/> Justificado por"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_dashboard
-msgid "Dashboard"
-msgstr "Panel"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "<i class=\"fa fa-exclamation-triangle\" title=\"Warning\"/> Justifying events does <strong>not</strong> alter their SHA-256 hash or remove them from the audit log. It only marks them as reviewed by you. The same note is applied to every selected event."
+msgstr "<i class=\"fa fa-exclamation-triangle\" title=\"Warning\"/> Justificar eventos <strong>no</strong> altera su hash SHA-256 ni los quita del registro de auditoría. Solo los marca como revisados por usted. La misma nota se aplica a todos los eventos seleccionados."
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.menu,name:pos_sentinel.menu_pos_audit_events
-msgid "Audit Events"
-msgstr "Eventos de Auditoría"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "<i class=\"fa fa-info-circle\" title=\"Info\"/>"
+msgstr "<i class=\"fa fa-info-circle\" title=\"Info\"/>"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_config
-msgid "Configuration"
-msgstr "Configuración"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "<span>POS Order</span>"
+msgstr "<span>Pedido</span>"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.menu,name:pos_sentinel.menu_pos_scoring_rules
-msgid "Scoring Rules"
-msgstr "Reglas de Puntaje"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "<strong>POS Sentinel — Audit Report</strong>"
+msgstr "<strong>POS Sentinel: Reporte de auditoría</strong>"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_report
-msgid "Generate Report"
-msgstr "Generar Reporte"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "<strong>POS Sentinel — Shift Report</strong>"
+msgstr "<strong>POS Sentinel: Reporte de turno</strong>"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__event_type
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__event_type
-msgid "Event Type"
-msgstr "Tipo de Evento"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "<strong>⚠ INTEGRITY ALERT:</strong>"
+msgstr "<strong>⚠ ALERTA DE INTEGRIDAD:</strong>"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__risk_level
-msgid "Risk Level"
-msgstr "Nivel de Riesgo"
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__active
+msgid "Active"
+msgstr "Activa"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__risk_score
-msgid "Risk Score"
-msgstr "Puntaje de Riesgo"
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__is_after_hours model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "After Hours"
+msgstr "Fuera de horario"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__pos_session_id
-msgid "POS Session"
-msgstr "Sesión POS"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__pos_order_id
-msgid "POS Order"
-msgstr "Pedido POS"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__pos_config_id
-msgid "POS Config"
-msgstr "Configuración POS"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__user_id
-msgid "User"
-msgstr "Usuario"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__employee_id
-msgid "Employee"
-msgstr "Empleado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__details
-msgid "Event Details"
-msgstr "Detalles del Evento"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__amount
-msgid "Amount"
-msgstr "Monto"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__currency_id
-msgid "Currency"
-msgstr "Moneda"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__product_id
-msgid "Product"
-msgstr "Producto"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__hash
-msgid "Integrity Hash"
-msgstr "Hash de Integridad"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__is_tampered
-msgid "Tampered"
-msgstr "Alterado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__company_id
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__company_id
-msgid "Company"
-msgstr "Compañía"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__display_name
-msgid "Display Name"
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__name
-msgid "Rule Name"
-msgstr "Nombre de la Regla"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__base_score
-msgid "Base Score"
-msgstr "Puntaje Base"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__amount_threshold
-msgid "Amount Threshold"
-msgstr "Umbral de Monto"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__amount_multiplier
-msgid "Amount Multiplier"
-msgstr "Multiplicador por Monto"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__frequency_window_minutes
-msgid "Frequency Window (min)"
-msgstr "Ventana de Frecuencia (min)"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__frequency_threshold
-msgid "Frequency Threshold"
-msgstr "Umbral de Frecuencia"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__frequency_multiplier
-msgid "Frequency Multiplier"
-msgstr "Multiplicador por Frecuencia"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid "After-Hours Condition"
+msgstr "Condición fuera de horario"
 
 #. module: pos_sentinel
 #: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__after_hours_multiplier
 msgid "After-Hours Multiplier"
-msgstr "Multiplicador Fuera de Horario"
+msgstr "Multiplicador fuera de horario"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__business_hours_start
-msgid "Business Hours Start"
-msgstr "Inicio Horario Comercial"
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_after_hours_boost
+msgid "After-Hours Score Boost"
+msgstr "Recargo de puntaje fuera de horario"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__business_hours_end
-msgid "Business Hours End"
-msgstr "Fin Horario Comercial"
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_alert_email_to
+msgid "Alert Recipients (Email)"
+msgstr "Destinatarios de las alertas (correo)"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__date_from
-msgid "From"
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__date_to
-msgid "To"
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__risk_levels
-msgid "Risk Level Filter"
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__report_format
-msgid "Format"
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__void_line
-msgid "Line Void"
-msgstr "Anulación de Línea"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__price_override
-msgid "Price Override"
-msgstr "Cambio Manual de Precio"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__discount
-msgid "Discount Applied"
-msgstr "Descuento Aplicado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__refund
-msgid "Refund"
-msgstr "Devolución"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__cash_in
-msgid "Cash In"
-msgstr "Ingreso de Efectivo"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__cash_out
-msgid "Cash Out"
-msgstr "Retiro de Efectivo"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__order_delete
-msgid "Order Deleted"
-msgstr "Pedido Eliminado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__line_qty_change
-msgid "Quantity Changed"
-msgstr "Cantidad Modificada"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__payment_change
-msgid "Payment Modified"
-msgstr "Pago Modificado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__session_open
-msgid "Session Opened"
-msgstr "Sesión Abierta"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__session_close
-msgid "Session Closed"
-msgstr "Sesión Cerrada"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__order_complete
-msgid "Order Completed"
-msgstr "Pedido Completado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__manual_price
-msgid "Manual Price Entry"
-msgstr "Precio Manual Ingresado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__negative_qty
-msgid "Negative Quantity"
-msgstr "Cantidad Negativa"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__post_payment_edit
-msgid "Post-Payment Edit"
-msgstr "Edición Después del Pago"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__sequence_gap
-msgid "Sequence Gap Detected"
-msgstr "Salto de Secuencia Detectado"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__other
-msgid "Other"
-msgstr "Otro"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__none
-msgid "None"
-msgstr "Ninguno"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__low
-msgid "Low"
-msgstr "Bajo"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__medium
-msgid "Medium"
-msgstr "Medio"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__high
-msgid "High"
-msgstr "Alto"
-
-#. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__critical
-msgid "Critical"
-msgstr "Crítico"
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_alert_threshold model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Alert Threshold"
+msgstr "Umbral de alerta"
 
 #. module: pos_sentinel
 #: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__all
 msgid "All Levels"
-msgstr ""
+msgstr "Todos los niveles"
 
 #. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__risky
-msgid "Medium + High + Critical"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "All Margin Issues"
+msgstr "Todos los problemas de margen"
 
 #. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__high_critical
-msgid "High + Critical Only"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "All Risky"
+msgstr "Todos los riesgosos"
 
 #. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__critical
-msgid "Critical Only"
-msgstr ""
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__skipped_count
+msgid "Already Justified (skipped)"
+msgstr "Ya justificados (se omiten)"
 
 #. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__report_format__pdf
-msgid "PDF"
-msgstr ""
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__amount model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Amount"
+msgstr "Monto"
 
 #. module: pos_sentinel
-#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__report_format__xlsx
-msgid "Excel (XLSX)"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid "Amount Condition"
+msgstr "Condición por monto"
 
 #. module: pos_sentinel
-#: code:addons/pos_sentinel/models/pos_audit_event.py:0
-#, python-format
-msgid "POS audit events cannot be deleted. They are immutable for security and compliance purposes."
-msgstr "Los eventos de auditoría POS no pueden eliminarse. Son inmutables por motivos de seguridad y cumplimiento."
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__amount_multiplier
+msgid "Amount Multiplier"
+msgstr "Multiplicador por monto"
 
 #. module: pos_sentinel
-#: code:addons/pos_sentinel/models/pos_audit_event.py:0
-#, python-format
-msgid "POS audit events cannot be duplicated. Each entry is unique and immutable."
-msgstr "Los eventos de auditoría POS no pueden duplicarse. Cada registro es único e inmutable."
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__amount_threshold
+msgid "Amount Threshold"
+msgstr "Umbral de monto"
 
 #. module: pos_sentinel
-#: code:addons/pos_sentinel/models/pos_audit_event.py:0
-#, python-format
-msgid "POS audit events cannot be modified. They are immutable for security and compliance purposes."
-msgstr "Los eventos de auditoría POS no pueden modificarse. Son inmutables por motivos de seguridad y cumplimiento."
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__event_ids model:ir.ui.menu,name:pos_sentinel.menu_pos_audit_events
+msgid "Audit Events"
+msgstr "Eventos de auditoría"
 
 #. module: pos_sentinel
-#: code:addons/pos_sentinel/models/pos_scoring_rule.py:0
-#, python-format
-msgid "Base score must be between 0 and 100."
-msgstr "El puntaje base debe estar entre 0 y 100."
+#: model:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_report
+msgid "Audit Report"
+msgstr "Reporte de auditoría"
 
 #. module: pos_sentinel
-#: code:addons/pos_sentinel/models/pos_scoring_rule.py:0
-#, python-format
-msgid "Multipliers must be between 0.0 and 10.0."
-msgstr "Los multiplicadores deben estar entre 0.0 y 10.0."
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Avg Risk Score"
+msgstr "Puntaje de riesgo promedio"
 
 #. module: pos_sentinel
-#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
-#, python-format
-msgid "xlsxwriter is required for Excel export. Install it with: pip install xlsxwriter"
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__details
-msgid "JSON with event-specific data (old/new values, amounts, etc.)"
-msgstr "JSON con datos específicos del evento (valores anteriores/nuevos, montos, etc.)"
-
-#. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__hash
-msgid "SHA-256 hash for tamper detection."
-msgstr "Hash SHA-256 para detectar alteraciones."
-
-#. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__is_tampered
-msgid "Set to True by the integrity verification cron if the hash does not match."
-msgstr "Se marca en True por el cron de verificación de integridad si el hash no coincide."
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__base_score
+msgid "Base Score"
+msgstr "Puntaje base"
 
 #. module: pos_sentinel
 #: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__base_score
@@ -493,24 +300,811 @@ msgid "Base risk score assigned when this rule matches."
 msgstr "Puntaje base asignado cuando esta regla coincide."
 
 #. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_scoring_rule.py:0
+msgid "Base score must be between 0 and 100."
+msgstr "El puntaje base debe estar entre 0 y 100."
+
+#. module: pos_sentinel
+#: model:ir.actions.act_window,name:pos_sentinel.action_pos_audit_event_bulk_justify
+msgid "Bulk Justify"
+msgstr "Justificar seleccionados"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__business_hours_end model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_business_hours_end model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Business Hours End"
+msgstr "Fin horario comercial"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__business_hours_start model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_business_hours_start model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Business Hours Start"
+msgstr "Inicio horario comercial"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "By Cashier"
+msgstr "Por cajero"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "By Event Type"
+msgstr "Por tipo de evento"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "By Risk Level"
+msgstr "Por nivel de riesgo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_report_wizard_form model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_shift_report_wizard_form
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__cash_in
+msgid "Cash In"
+msgstr "Ingreso de efectivo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Cash Movements"
+msgstr "Movimientos de efectivo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__cash_out model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Cash Out"
+msgstr "Retiro de efectivo"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Cash Outs"
+msgstr "Retiros de efectivo"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Cashier"
+msgstr "Cajero"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Cashier Risk Heatmap — Hour × Cashier"
+msgstr "Mapa de riesgo por hora y cajero"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__frequency_window_minutes
+msgid "Check how many similar events occurred in this time window. 0 = no frequency check."
+msgstr "Cuenta cuántos eventos similares ocurrieron en esta ventana de tiempo. 0 = sin control de frecuencia."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Checked:"
+msgstr "Revisado:"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Choose the minimum risk level that triggers an alert."
+msgstr "Elija el nivel de riesgo mínimo que genera una alerta."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_alert_email_to
+msgid "Comma-separated list of email addresses that receive alerts."
+msgstr "Correos que reciben las alertas, separados por comas."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Comma-separated list of email addresses to alert."
+msgstr "Correos a los que se avisa, separados por comas."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__company_id model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__company_id
+msgid "Company"
+msgstr "Compañía"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "Company:"
+msgstr "Compañía:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Company: %s"
+msgstr "Compañía: %s"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_res_config_settings
+msgid "Config Settings"
+msgstr "Ajustes de configuración"
+
+#. module: pos_sentinel
+#: model:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_config
+msgid "Configuration"
+msgstr "Configuración"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Configure at least one alert channel (email or webhook) before sending a test."
+msgstr "Configure al menos un canal de alerta (correo o webhook) antes de enviar una prueba."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__cost_at_sale
+msgid "Cost at Sale"
+msgstr "Costo al vender"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Count"
+msgstr "Cantidad"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid ""
+"Counts how many events of the same type were created by the\n"
+"                                same user in the time window. If the count exceeds the threshold,\n"
+"                                the base score is multiplied. Set window to 0 to disable."
+msgstr "Cuenta cuántos eventos del mismo tipo generó el mismo usuario en la ventana de tiempo. Si supera el umbral, el puntaje base se multiplica. Con la ventana en 0 se desactiva."
+
+#. module: pos_sentinel
+#: model_terms:ir.actions.act_window,help:pos_sentinel.action_pos_scoring_rule
+msgid "Create your first scoring rule"
+msgstr "Cree su primera regla de puntaje"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__create_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__create_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__create_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__create_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__create_uid
+msgid "Created by"
+msgstr "Creado por"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__create_date model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__create_date model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__create_date model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__create_date model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__create_date
+msgid "Created on"
+msgstr "Creado el"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__critical model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Critical"
+msgstr "Crítico"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Critical + High"
+msgstr "Crítico + Alto"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__critical
+msgid "Critical Only"
+msgstr "Solo crítico"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__res_config_settings__pos_sentinel_alert_threshold__critical
+msgid "Critical only"
+msgstr "Solo crítico"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__currency_id
+msgid "Currency"
+msgstr "Moneda"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Darker = higher risk score"
+msgstr "Más oscuro = mayor puntaje de riesgo"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_dashboard
+msgid "Dashboard"
+msgstr "Panel"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__signed_order_id
+msgid "Database ID of the order when the event happened. This is what the hash covers, so it stays even if the order is deleted later."
+msgstr "ID del pedido en la base de datos cuando ocurrió el evento. Es lo que cubre el hash, por eso se conserva aunque el pedido se elimine después."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__signed_session_id
+msgid "Database ID of the session when the event happened. This is what the hash covers, so it stays even if the session is deleted later."
+msgstr "ID de la sesión en la base de datos cuando ocurrió el evento. Es lo que cubre el hash, por eso se conserva aunque la sesión se elimine después."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_list model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Date"
+msgstr "Fecha"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_after_hours_enabled
+msgid "Detect After-Hours Activity"
+msgstr "Detectar actividad fuera de horario"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_margin_evaluate_enabled
+msgid "Detect Margin Anomalies"
+msgstr "Detectar anomalías de margen"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Detect after-hours activity"
+msgstr "Detectar actividad fuera de horario"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Disc."
+msgstr "Desc."
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__res_config_settings__pos_sentinel_alert_webhook_format__discord
+msgid "Discord"
+msgstr "Discord"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__discount
+msgid "Discount Applied"
+msgstr "Descuento aplicado"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Discounts"
+msgstr "Descuentos"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__display_name model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__display_name model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__display_name model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__display_name model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__display_name
+msgid "Display Name"
+msgstr "Nombre mostrado"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Duration:"
+msgstr "Duración:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Duration: %s"
+msgstr "Duración: %s"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Each POS order line is evaluated. Sales below cost are flagged Critical. Sales below the threshold below are flagged Medium."
+msgstr "Se evalúa cada línea de los pedidos. Las ventas bajo el costo se marcan como Crítico. Las que quedan bajo el umbral de más abajo, como Medio."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Each event is checked against your business hours. Events outside the window get a configurable score boost and an after-hours flag."
+msgstr "Cada evento se compara con su horario comercial. Los que ocurren fuera reciben un recargo de puntaje configurable y la marca «fuera de horario»."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__selling_price
+msgid "Effective unit price after discount, before tax."
+msgstr "Precio unitario efectivo, después del descuento y antes de impuestos."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Email Recipients"
+msgstr "Destinatarios del correo"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Email: %s"
+msgstr "Correo: %s"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Email: the template of the alert no longer exists."
+msgstr "Correo: la plantilla de la alerta ya no existe."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__employee_id model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Employee"
+msgstr "Empleado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_alert_enabled
+msgid "Enable Real-time Alerts"
+msgstr "Activar alertas en tiempo real"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Enable margin anomaly detection"
+msgstr "Activar la detección de anomalías de margen"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Enable real-time alerts"
+msgstr "Activar alertas en tiempo real"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__business_hours_end
+msgid "End of business hours (24h format, e.g. 22.0 = 22:00)."
+msgstr "Fin del horario comercial (formato 24h, ej. 22.0 = 22:00)."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_business_hours_end
+msgid "End of business hours in 24h format (e.g. 22.0 = 22:00, 21.5 = 21:30)."
+msgstr "Fin del horario comercial en formato de 24 horas (ej. 22.0 = 22:00, 21.5 = 21:30)."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "End of business hours, in 24h format. The same hour as the start means open all day."
+msgstr "Fin del horario comercial, en formato de 24 horas. La misma hora del inicio significa abierto todo el día."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "End:"
+msgstr "Fin:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "End: %s"
+msgstr "Fin: %s"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "Event"
+msgstr "Evento"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__details model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "Event Details"
+msgstr "Detalles del evento"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__event_label
+msgid "Event Label"
+msgstr "Etiqueta del evento"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__event_type model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__event_type model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Event Type"
+msgstr "Tipo de evento"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Events"
+msgstr "Eventos"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_justify_wizard.py:0
+msgid "Events Justified"
+msgstr "Eventos justificados"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Events Over Time"
+msgstr "Eventos en el tiempo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "Events by Risk Level"
+msgstr "Eventos por nivel de riesgo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "Events by Type"
+msgstr "Eventos por tipo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "Events by User"
+msgstr "Eventos por usuario"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__event_count
+msgid "Events to Justify"
+msgstr "Eventos por justificar"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__report_format__xlsx model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_shift_report_wizard__report_format__xlsx
+msgid "Excel (XLSX)"
+msgstr "Excel (XLSX)"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Exclude products whose standard_price is 0 from evaluation."
+msgstr "Deja fuera de la evaluación los productos con costo 0."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "Explain why these events are not fraudulent (min. 10 characters)..."
+msgstr "Explique por qué estos eventos no son un fraude (mínimo 10 caracteres)…"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_sentinel_justify_wizard__justification_note
+msgid "Explain why these events are not fraudulent. Minimum 10 characters. The same note will be applied to every selected event."
+msgstr "Explique por qué estos eventos no son un fraude. Mínimo 10 caracteres. La misma nota se aplica a todos los eventos seleccionados."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Export CSV"
+msgstr "Exportar CSV"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0
+msgid "Failed to load dashboard data."
+msgstr "No se pudieron cargar los datos del panel."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "Filter: %s"
+msgstr "Filtro: %s"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Flag POS sales below cost or with abnormally low margin."
+msgstr "Marca las ventas bajo el costo o con un margen anormalmente bajo."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Flag and score-boost POS operations outside business hours."
+msgstr "Marca las operaciones fuera del horario comercial y les suma puntaje."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__report_format model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__report_format
+msgid "Format"
+msgstr "Formato"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid "Frequency Condition"
+msgstr "Condición por frecuencia"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__frequency_multiplier
+msgid "Frequency Multiplier"
+msgstr "Multiplicador por frecuencia"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__frequency_threshold
+msgid "Frequency Threshold"
+msgstr "Umbral de frecuencia"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__frequency_window_minutes
+msgid "Frequency Window (min)"
+msgstr "Ventana de frecuencia (min)"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__date_from
+msgid "From"
+msgstr "Desde"
+
+#. module: pos_sentinel
+#: model:res.groups,comment:pos_sentinel.group_pos_security_manager
+msgid "Full access: configure scoring rules, view all events and dashboard, run integrity checks."
+msgstr "Acceso completo: configurar reglas de puntaje, ver todos los eventos y el panel, ejecutar verificaciones de integridad."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_report_wizard_form
+msgid "Generate Audit Report"
+msgstr "Generar reporte de auditoría"
+
+#. module: pos_sentinel
+#: model:ir.actions.act_window,name:pos_sentinel.action_pos_sentinel_report_wizard model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_report_wizard_form model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_shift_report_wizard_form
+msgid "Generate Report"
+msgstr "Generar reporte"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Generated by POS Sentinel — Behavioral Fraud Detection"
+msgstr "Generado por POS Sentinel, detección de fraude por comportamiento"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__res_config_settings__pos_sentinel_alert_webhook_format__generic
+msgid "Generic JSON"
+msgstr "JSON genérico"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__hash
+msgid "HMAC-SHA256 integrity hash over the full payload, chained to the previous event (v2). Tamper- and deletion-evident."
+msgstr "Hash de integridad HMAC-SHA256 de todo el contenido, encadenado al evento anterior (v2). Deja en evidencia las modificaciones y las eliminaciones."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "Hash"
+msgstr "Hash"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__hash_version
+msgid "Hash Version"
+msgstr "Versión del hash"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__high
+msgid "High"
+msgstr "Alto"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__high_critical
+msgid "High + Critical Only"
+msgstr "Solo alto + crítico"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "High Risk"
+msgstr "Riesgo alto"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__res_config_settings__pos_sentinel_alert_threshold__high
+msgid "High and Critical"
+msgstr "Alto y crítico"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0
+msgid "High/Critical"
+msgstr "Alto/Crítico"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__id model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__id model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__id model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__id model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pos_sentinel
 #: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__amount_threshold
 msgid "If event amount exceeds this value, apply the amount multiplier. 0 = no amount check."
-msgstr ""
+msgstr "Si el monto del evento supera este valor, se aplica el multiplicador por monto. 0 = sin control de monto."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__frequency_threshold
+msgid "If event count in window exceeds this, apply frequency multiplier. 0 = no frequency check."
+msgstr "Si la cantidad de eventos en la ventana llega a este valor, se aplica el multiplicador por frecuencia. 0 = sin control de frecuencia."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid ""
+"If the event amount exceeds the threshold, the base score\n"
+"                                is multiplied by the amount multiplier. Set threshold to 0\n"
+"                                to disable."
+msgstr "Si el monto del evento supera el umbral, el puntaje base se multiplica por el multiplicador por monto. Con el umbral en 0 se desactiva."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid ""
+"If the event occurs outside business hours, the score is\n"
+"                                multiplied. Set multiplier to 1.0 to disable."
+msgstr "Si el evento ocurre fuera del horario comercial, el puntaje se multiplica. Con el multiplicador en 1.0 se desactiva."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "Integrity"
+msgstr "Integridad"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__hash
+msgid "Integrity Hash"
+msgstr "Hash de integridad"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__hash_version
+msgid "Integrity algorithm. Empty/1 = legacy salted SHA-256; 2 = chained HMAC-SHA256 over the full payload."
+msgstr "Algoritmo de integridad. Vacío/1 = SHA-256 con sal, antiguo; 2 = HMAC-SHA256 encadenado de todo el contenido."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__previous_hash
+msgid "Integrity hash of the preceding event. Links the chain so that deleting or reordering an intermediate record is detected (PS-CR-02)."
+msgstr "Hash de integridad del evento anterior. Une la cadena, para que se detecte si se elimina o se reordena un registro intermedio (PS-CR-02)."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__is_bulk
+msgid "Is Bulk"
+msgstr "Es múltiple"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__details
+msgid "JSON with event-specific data (old/new values, amounts, etc.)"
+msgstr "JSON con datos específicos del evento (valores anteriores/nuevos, montos, etc.)"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "Justification"
+msgstr "Justificación"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__justification_note model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__justification_note
+msgid "Justification Note"
+msgstr "Nota de justificación"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_justify_wizard.py:0
+msgid "Justification note must be at least 10 characters."
+msgstr "La nota de justificación debe tener al menos 10 caracteres."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__is_justified model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Justified"
+msgstr "Justificado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__justified_by_id
+msgid "Justified By"
+msgstr "Justificado por"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__justified_date
+msgid "Justified On"
+msgstr "Justificado el"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "Justify Audit Event"
+msgstr "Justificar evento de auditoría"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_sentinel_justify_wizard
+msgid "Justify POS Audit Event(s)"
+msgstr "Justificar evento(s) de auditoría POS"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "LIVE"
+msgstr "EN VIVO"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Last 30 days"
+msgstr "Últimos 30 días"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Last 7 days"
+msgstr "Últimos 7 días"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Last 90 days"
+msgstr "Últimos 90 días"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__write_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__write_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__write_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__write_uid model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__write_uid
+msgid "Last Updated by"
+msgstr "Última actualización por"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__write_date model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__write_date model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__write_date model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__write_date model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__write_date
+msgid "Last Updated on"
+msgstr "Última actualización el"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Last year"
+msgstr "Último año"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__company_id
+msgid "Leave empty for global rule."
+msgstr "Dejar vacío para regla global."
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__void_line
+msgid "Line Void"
+msgstr "Anulación de línea"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Loading dashboard data..."
+msgstr "Cargando los datos del panel…"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__low
+msgid "Low"
+msgstr "Bajo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__low_margin model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Low Margin"
+msgstr "Margen bajo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_margin_threshold_pct model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Low-Margin Threshold (%)"
+msgstr "Umbral de margen bajo (%)"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__manual_price
+msgid "Manual Price Entry"
+msgstr "Precio manual ingresado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__margin_pct
+msgid "Margin %"
+msgstr "Margen %"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "Margin (only for margin events)"
+msgstr "Margen (solo en eventos de margen)"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__margin_amount
+msgid "Margin Amount"
+msgstr "Monto del margen"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_margin_threshold_pct
+msgid "Margin percentage below which a \"Low Margin\" event is created. Sales below cost (negative margin) are always flagged regardless of this value."
+msgstr "Porcentaje de margen bajo el cual se crea un evento «Margen bajo». Las ventas bajo el costo (margen negativo) se marcan siempre, sin importar este valor."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Margin percentage below which a Low Margin event is generated."
+msgstr "Porcentaje de margen bajo el cual se genera un evento «Margen bajo»."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "Mark as Justified"
+msgstr "Marcar como justificado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__is_justified
+msgid "Marked as justified by a Security Manager. Does not alter the hash."
+msgstr "Marcado como justificado por un Gerente de seguridad. No altera el hash."
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__medium
+msgid "Medium"
+msgstr "Medio"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__risk_levels__risky
+msgid "Medium + High + Critical"
+msgstr "Medio + Alto + Crítico"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Medium Risk"
+msgstr "Riesgo medio"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_alert_threshold
+msgid "Minimum risk level that triggers an alert."
+msgstr "Nivel de riesgo mínimo que genera una alerta."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_scoring_rule.py:0
+msgid "Multipliers must be between 0.0 and 10.0."
+msgstr "Los multiplicadores deben estar entre 0.0 y 10.0."
 
 #. module: pos_sentinel
 #: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__amount_multiplier
 msgid "Multiply base score by this factor when amount exceeds threshold."
 msgstr "Multiplica el puntaje base cuando el monto supera el umbral."
-
-#. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__frequency_window_minutes
-msgid "Check how many similar events occurred in this time window. 0 = no frequency check."
-msgstr ""
-
-#. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__frequency_threshold
-msgid "If event count in window exceeds this, apply frequency multiplier. 0 = no frequency check."
-msgstr ""
 
 #. module: pos_sentinel
 #: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__frequency_multiplier
@@ -523,154 +1117,20 @@ msgid "Multiply score if event occurs outside business hours. 1.0 = no effect."
 msgstr "Multiplica el puntaje si el evento ocurre fuera del horario comercial. 1.0 = sin efecto."
 
 #. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__business_hours_start
-msgid "Start of business hours (24h format, e.g. 8.0 = 08:00)."
-msgstr "Inicio del horario comercial (formato 24h, ej. 8.0 = 08:00)."
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__negative_margin model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Negative Margin"
+msgstr "Margen negativo"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__business_hours_end
-msgid "End of business hours (24h format, e.g. 22.0 = 22:00)."
-msgstr "Fin del horario comercial (formato 24h, ej. 22.0 = 22:00)."
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__negative_qty
+msgid "Negative Quantity"
+msgstr "Cantidad negativa"
 
 #. module: pos_sentinel
-#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__company_id
-msgid "Leave empty for global rule."
-msgstr "Dejar vacío para regla global."
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_list
-msgid "Date"
-msgstr "Fecha"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "POS Order"
-msgstr "Pedido POS"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "Event"
-msgstr "Evento"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "Timestamp"
-msgstr "Marca de Tiempo"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "POS Context"
-msgstr "Contexto POS"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "Risk Assessment"
-msgstr "Evaluación de Riesgo"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "Integrity"
-msgstr "Integridad"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
-msgid "Event Details"
-msgstr "Detalles del Evento"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Today"
-msgstr "Hoy"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "This Week"
-msgstr "Esta Semana"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "This Month"
-msgstr "Este Mes"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Critical"
-msgstr "Crítico"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "High Risk"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Medium Risk"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "All Risky"
-msgstr "Todos los Riesgosos"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Tampered"
-msgstr "Alterado"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Voids"
-msgstr "Anulaciones"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Refunds"
-msgstr "Devoluciones"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Price Overrides"
-msgstr "Cambios de Precio"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Discounts"
-msgstr "Descuentos"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Cash Movements"
-msgstr "Movimientos de Efectivo"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Event Type"
-msgstr "Tipo de Evento"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Risk Level"
-msgstr "Nivel de Riesgo"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "User"
-msgstr "Usuario"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "POS Config"
-msgstr "Configuración POS"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Session"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
-msgid "Date"
-msgstr "Fecha"
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "No POS audit events exist yet. Create at least one event before sending a test alert."
+msgstr "Aún no hay eventos de auditoría POS. Genere al menos uno antes de enviar una alerta de prueba."
 
 #. module: pos_sentinel
 #: model_terms:ir.actions.act_window,help:pos_sentinel.action_pos_audit_event
@@ -678,14 +1138,434 @@ msgid "No audit events recorded yet"
 msgstr "Aún no hay eventos de auditoría registrados"
 
 #. module: pos_sentinel
-#: model_terms:ir.actions.act_window,help:pos_sentinel.action_pos_audit_event
-msgid "POS Sentinel automatically captures events from your Point of Sale operations. Events will appear here once POS sessions are active."
-msgstr ""
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_justify_wizard.py:0
+msgid "No events selected to justify."
+msgstr "No hay eventos seleccionados para justificar."
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "Trigger"
-msgstr ""
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0
+msgid "No events to export."
+msgstr "No hay eventos para exportar."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "No high-risk events in this period"
+msgstr "Sin eventos de riesgo alto en este período"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "No integrity check yet"
+msgstr "Aún sin revisión de integridad"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "No product-related risk events"
+msgstr "Sin eventos de riesgo asociados a productos"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__risk_level__none
+msgid "None"
+msgstr "Ninguno"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_justify_wizard.py:0
+msgid "Only POS Security Managers can justify audit events."
+msgstr "Solo un Gerente de seguridad POS puede justificar eventos de auditoría."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Open"
+msgstr "Abierta"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Optional. POS Sentinel posts a JSON payload to this URL. Compatible with Slack, Discord, Telegram (https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>) and any service that accepts a JSON POST."
+msgstr "Opcional. POS Sentinel envía un JSON a esta dirección. Funciona con Slack, Discord, Telegram (https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat>) y cualquier servicio que reciba un POST con JSON."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_alert_webhook_url
+msgid "Optional. URL to receive alerts as JSON POST (Slack, Telegram, Discord or any service that accepts it)."
+msgstr "Opcional. Dirección que recibe las alertas como POST con JSON (Slack, Telegram, Discord o cualquier servicio que lo acepte)."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "Order"
+msgstr "Pedido"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__order_complete
+msgid "Order Completed"
+msgstr "Pedido completado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__order_delete
+msgid "Order Deleted"
+msgstr "Pedido eliminado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__signed_order_id
+msgid "Order ID (signed)"
+msgstr "ID del pedido (firmado)"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__other
+msgid "Other"
+msgstr "Otro"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "P.Overr."
+msgstr "C. precio"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_report_wizard__report_format__pdf model:ir.model.fields.selection,name:pos_sentinel.selection__pos_sentinel_shift_report_wizard__report_format__pdf
+msgid "PDF"
+msgstr "PDF"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_audit_event
+msgid "POS Audit Event"
+msgstr "Evento de auditoría POS"
+
+#. module: pos_sentinel
+#: model:ir.actions.act_window,name:pos_sentinel.action_pos_audit_event
+msgid "POS Audit Events"
+msgstr "Eventos de auditoría POS"
+
+#. module: pos_sentinel
+#: model:res.groups,name:pos_sentinel.group_pos_auditor
+msgid "POS Auditor"
+msgstr "Auditor POS"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__pos_config_id model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "POS Config"
+msgstr "Punto de venta"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "POS Context"
+msgstr "Contexto POS"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__pos_order_id
+msgid "POS Order"
+msgstr "Pedido POS"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_scoring_engine
+msgid "POS Scoring Engine"
+msgstr "Motor de puntaje POS"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_scoring_rule
+msgid "POS Scoring Rule"
+msgstr "Regla de puntaje POS"
+
+#. module: pos_sentinel
+#: model:res.groups,name:pos_sentinel.group_pos_security_manager
+msgid "POS Security Manager"
+msgstr "Gerente de seguridad POS"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model:ir.module.category,name:pos_sentinel.module_category_pos_sentinel model:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_root
+msgid "POS Sentinel"
+msgstr "POS Sentinel"
+
+#. module: pos_sentinel
+#: model:ir.actions.client,name:pos_sentinel.action_pos_sentinel_dashboard
+msgid "POS Sentinel Dashboard"
+msgstr "Panel POS Sentinel"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_sentinel_dashboard
+msgid "POS Sentinel Dashboard Data Provider"
+msgstr "Proveedor de datos del panel POS Sentinel"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 model:ir.actions.report,name:pos_sentinel.action_report_sentinel_pdf model:ir.model,name:pos_sentinel.model_report_pos_sentinel_report_sentinel_pdf_template
+msgid "POS Sentinel Report"
+msgstr "Reporte de POS Sentinel"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_sentinel_report_wizard
+msgid "POS Sentinel Report Wizard"
+msgstr "Asistente de reporte POS Sentinel"
+
+#. module: pos_sentinel
+#: model:ir.actions.report,name:pos_sentinel.action_report_sentinel_shift_pdf model:ir.model,name:pos_sentinel.model_pos_sentinel_shift_report_wizard model:ir.model,name:pos_sentinel.model_report_pos_sentinel_report_sentinel_shift_pdf_template
+msgid "POS Sentinel Shift Report"
+msgstr "Reporte de turno de POS Sentinel"
+
+#. module: pos_sentinel
+#: model_terms:ir.actions.act_window,help:pos_sentinel.action_pos_audit_event
+msgid ""
+"POS Sentinel automatically captures events from your Point of Sale\n"
+"                operations. Events will appear here once POS sessions are active."
+msgstr "POS Sentinel registra automáticamente los eventos de su punto de venta. Aparecerán aquí cuando haya sesiones activas."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "POS Sentinel — After-Hours Activity Detection"
+msgstr "POS Sentinel: Detección de actividad fuera de horario"
+
+#. module: pos_sentinel
+#: model:mail.template,name:pos_sentinel.email_template_pos_sentinel_alert
+msgid "POS Sentinel — Critical Alert"
+msgstr "POS Sentinel: Alerta crítica"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "POS Sentinel — Margin Anomaly Detection"
+msgstr "POS Sentinel: Detección de anomalías de margen"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "POS Sentinel — Real-time Alerts"
+msgstr "POS Sentinel: Alertas en tiempo real"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "POS Sentinel — Shift Report"
+msgstr "POS Sentinel: Reporte de turno"
+
+#. module: pos_sentinel
+#: model:ir.actions.server,name:pos_sentinel.cron_cleanup_report_ir_actions_server
+msgid "POS Sentinel: Retention Report"
+msgstr "POS Sentinel: Reporte de retención"
+
+#. module: pos_sentinel
+#: model:ir.actions.server,name:pos_sentinel.cron_verify_integrity_ir_actions_server
+msgid "POS Sentinel: Verify Event Integrity"
+msgstr "POS Sentinel: Verificar la integridad de los eventos"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__pos_session_id
+msgid "POS Session"
+msgstr "Sesión POS"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "POS audit events cannot be deleted. They are immutable for security and compliance purposes."
+msgstr "Los eventos de auditoría POS no pueden eliminarse. Son inmutables por motivos de seguridad y cumplimiento."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "POS audit events cannot be duplicated. Each entry is unique and immutable."
+msgstr "Los eventos de auditoría POS no pueden duplicarse. Cada registro es único e inmutable."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "POS audit events cannot be modified. They are immutable for security and compliance purposes."
+msgstr "Los eventos de auditoría POS no pueden modificarse. Son inmutables por motivos de seguridad y cumplimiento."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "POS:"
+msgstr "Punto de venta:"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__payment_change
+msgid "Payment Modified"
+msgstr "Pago modificado"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Pending Review"
+msgstr "Por revisar"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__margin_pct
+msgid "Percentage margin relative to the selling price."
+msgstr "Margen en porcentaje respecto del precio de venta."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "Period:"
+msgstr "Período:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "Period: %(start)s to %(end)s"
+msgstr "Período: %(start)s a %(end)s"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "Point of Sale"
+msgstr "Punto de venta"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_order
+msgid "Point of Sale Orders"
+msgstr "Pedidos del punto de venta"
+
+#. module: pos_sentinel
+#: model:ir.model,name:pos_sentinel.model_pos_session
+msgid "Point of Sale Session"
+msgstr "Sesión del punto de venta"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Point of Sale: %s"
+msgstr "Punto de venta: %s"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Points added to risk score when event is after-hours."
+msgstr "Puntos que se suman al puntaje de riesgo cuando el evento ocurre fuera de horario."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_after_hours_boost
+msgid "Points added to the risk score when an event occurs outside business hours. Higher boost means after-hours events escalate risk levels faster (e.g. a Low event becomes Medium)."
+msgstr "Puntos que se suman al puntaje de riesgo cuando un evento ocurre fuera del horario comercial. Con un recargo mayor, esos eventos suben más rápido de nivel (ej. de Bajo a Medio)."
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__post_payment_edit
+msgid "Post-Payment Edit"
+msgstr "Edición después del pago"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__previous_hash
+msgid "Previous Hash"
+msgstr "Hash anterior"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__price_override
+msgid "Price Override"
+msgstr "Cambio manual de precio"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Price Overrides"
+msgstr "Cambios de precio"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__product_id
+msgid "Product"
+msgstr "Producto"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__quantity
+msgid "Quantity"
+msgstr "Cantidad"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__line_qty_change
+msgid "Quantity Changed"
+msgstr "Cantidad modificada"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__quantity
+msgid "Quantity sold for this line (used for margin events)."
+msgstr "Cantidad vendida en esta línea (se usa en los eventos de margen)."
+
+#. module: pos_sentinel
+#: model:res.groups,comment:pos_sentinel.group_pos_auditor
+msgid "Read-only access to POS audit events and the fraud dashboard."
+msgstr "Acceso de solo lectura a eventos de auditoría POS y al panel de fraude."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Recent High-Risk Events"
+msgstr "Eventos recientes de riesgo alto"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Refresh"
+msgstr "Actualizar"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__refund
+msgid "Refund"
+msgstr "Devolución"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Refunds"
+msgstr "Devoluciones"
+
+#. module: pos_sentinel
+#: model:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_reports
+msgid "Reports"
+msgstr "Reportes"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Risk"
+msgstr "Riesgo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "Risk Assessment"
+msgstr "Evaluación de riesgo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__risk_breakdown
+msgid "Risk Breakdown"
+msgstr "Detalle por riesgo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Risk Distribution"
+msgstr "Distribución del riesgo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "Risk Filter:"
+msgstr "Filtro de riesgo:"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__risk_level model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Risk Level"
+msgstr "Nivel de riesgo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__risk_levels
+msgid "Risk Level Filter"
+msgstr "Filtro por nivel de riesgo"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__risk_score model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Risk Score"
+msgstr "Puntaje de riesgo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__name
+msgid "Rule Name"
+msgstr "Nombre de la regla"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Rules"
+msgstr "Reglas"
 
 #. module: pos_sentinel
 #: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
@@ -693,137 +1573,490 @@ msgid "Scope"
 msgstr "Alcance"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "Amount Condition"
-msgstr ""
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Score"
+msgstr "Puntaje"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "If the event amount exceeds the threshold, the base score is multiplied by the amount multiplier. Set threshold to 0 to disable."
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Score boost (points)"
+msgstr "Recargo de puntaje (puntos)"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "Frequency Condition"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "Counts how many events of the same type were created by the same user in the time window. If the count exceeds the threshold, the base score is multiplied. Set window to 0 to disable."
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "After-Hours Condition"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
-msgid "If the event occurs outside business hours, the score is multiplied. Set multiplier to 1.0 to disable."
-msgstr ""
+#: model:ir.actions.act_window,name:pos_sentinel.action_pos_scoring_rule model:ir.ui.menu,name:pos_sentinel.menu_pos_scoring_rules
+msgid "Scoring Rules"
+msgstr "Reglas de puntaje"
 
 #. module: pos_sentinel
 #: model_terms:ir.actions.act_window,help:pos_sentinel.action_pos_scoring_rule
-msgid "Create your first scoring rule"
+msgid ""
+"Scoring rules define how risk scores are calculated for each\n"
+"                type of POS event. Configure base scores and conditional\n"
+"                multipliers for amount, frequency, and after-hours triggers."
+msgstr "Las reglas de puntaje definen cómo se calcula el riesgo de cada tipo de evento. Configure puntajes base y multiplicadores por monto, frecuencia y horario."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "Selection"
+msgstr "Selección"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__selling_price
+msgid "Selling Price (net)"
+msgstr "Precio de venta (neto)"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Send Test Alert"
+msgstr "Enviar alerta de prueba"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Send a sample alert to verify your email and webhook setup."
+msgstr "Envía una alerta de ejemplo para comprobar el correo y el webhook."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Send instant notifications when high-risk POS events are detected."
+msgstr "Avisa al instante cuando se detectan eventos de riesgo alto."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_alert_enabled
+msgid "Send notifications when high-risk POS events are detected."
+msgstr "Avisa cuando se detectan eventos de riesgo alto."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_scoring_rule__sequence
+msgid "Sequence"
+msgstr "Secuencia"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__sequence_gap
+msgid "Sequence Gap Detected"
+msgstr "Salto de secuencia detectado"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_shift_report_wizard__pos_session_id model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Session"
+msgstr "Sesión"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__session_close
+msgid "Session Closed"
+msgstr "Sesión cerrada"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__signed_session_id
+msgid "Session ID (signed)"
+msgstr "ID de la sesión (firmado)"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__pos_audit_event__event_type__session_open
+msgid "Session Opened"
+msgstr "Sesión abierta"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Session:"
+msgstr "Sesión:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Session: %s"
+msgstr "Sesión: %s"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__is_tampered
+msgid "Set to True by the integrity verification cron if the hash does not match."
+msgstr "Lo marca la verificación de integridad si el hash no coincide."
+
+#. module: pos_sentinel
+#: model:ir.actions.act_window,name:pos_sentinel.action_pos_sentinel_shift_report_wizard model:ir.ui.menu,name:pos_sentinel.menu_pos_sentinel_shift_report model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_shift_report_wizard_form
+msgid "Shift Report"
+msgstr "Reporte de turno"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_margin_skip_zero_cost
+msgid "Skip Products Without Cost"
+msgstr "Omitir productos sin costo"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Skip products without cost"
+msgstr "Omitir productos sin costo"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__res_config_settings__pos_sentinel_alert_webhook_format__slack
+msgid "Slack"
+msgstr "Slack"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__cost_at_sale
+msgid "Standard cost of the product at the moment of the sale."
+msgstr "Costo del producto en el momento de la venta."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_scoring_rule__business_hours_start
+msgid "Start of business hours (24h format, e.g. 8.0 = 08:00)."
+msgstr "Inicio del horario comercial (formato 24h, ej. 8.0 = 08:00)."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_business_hours_start
+msgid "Start of business hours in 24h format (e.g. 8.0 = 08:00, 9.5 = 09:30). Events outside this window are flagged as after-hours. It may go past midnight: from 18 to 2."
+msgstr "Inicio del horario comercial en formato de 24 horas (ej. 8.0 = 08:00, 9.5 = 09:30). Los eventos fuera de él se marcan como fuera de horario. Puede pasar de medianoche: de 18 a 2."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Start of business hours, in 24h format. They may go past midnight: from 18:00 to 02:00."
+msgstr "Inicio del horario comercial, en formato de 24 horas. Puede pasar de medianoche: de 18:00 a 02:00."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Start:"
+msgstr "Inicio:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Start: %s"
+msgstr "Inicio: %s"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Status:"
+msgstr "Estado:"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_justify_wizard__summary_label
+msgid "Summary"
+msgstr "Resumen"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "TAMPERED"
+msgstr "ALTERADO"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__is_tampered model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Tampered"
+msgstr "Alterado"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Tampered Records"
+msgstr "Registros alterados"
+
+#. module: pos_sentinel
+#: model:ir.model.fields.selection,name:pos_sentinel.selection__res_config_settings__pos_sentinel_alert_webhook_format__telegram
+msgid "Telegram"
+msgstr "Telegram"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/res_config_settings.py:0
+msgid "Test alert sent. Check your email and webhook."
+msgstr "Alerta de prueba enviada. Revise su correo y su webhook."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Test the alert configuration"
+msgstr "Probar la configuración de las alertas"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid ""
+"The test alert was not delivered.\n"
+"\n"
+"%s"
 msgstr ""
+"La alerta de prueba no se entregó.\n"
+"\n"
+"%s"
 
 #. module: pos_sentinel
-#: model_terms:ir.actions.act_window,help:pos_sentinel.action_pos_scoring_rule
-msgid "Scoring rules define how risk scores are calculated for each type of POS event. Configure base scores and conditional multipliers for amount, frequency, and after-hours triggers."
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "This Month"
+msgstr "Este mes"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_report_wizard_form
-msgid "Generate Audit Report"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "This Week"
+msgstr "Esta semana"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_report_wizard_form
-msgid "Generate Report"
-msgstr "Generar Reporte"
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Time"
+msgstr "Hora"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_report_wizard_form
-msgid "Cancel"
-msgstr "Cancelar"
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "Timestamp"
+msgstr "Fecha y hora"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "POS Sentinel — Audit Report"
-msgstr ""
+#: model:ir.model.fields,field_description:pos_sentinel.field_pos_sentinel_report_wizard__date_to
+msgid "To"
+msgstr "Hasta"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Company:"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Today"
+msgstr "Hoy"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Period:"
-msgstr ""
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Top Cashiers by Risk Score"
+msgstr "Cajeros con mayor puntaje de riesgo"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Risk Filter:"
-msgstr ""
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Top Products (by risk)"
+msgstr "Productos con mayor riesgo"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Top Risk Events"
+msgstr "Eventos de mayor riesgo"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
 msgid "Total Events"
-msgstr ""
+msgstr "Total de eventos"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "records with tampered integrity hash detected."
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Events by Risk Level"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Risk Level"
-msgstr "Nivel de Riesgo"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Count"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Events by Type"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Event Type"
-msgstr "Tipo de Evento"
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Events by User"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Events"
-msgstr ""
-
-#. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
 msgid "Total Risk Score"
-msgstr ""
+msgstr "Puntaje de riesgo total"
 
 #. module: pos_sentinel
-#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
-msgid "Generated by POS Sentinel — Behavioral Fraud Detection"
-msgstr ""
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "Total Score"
+msgstr "Puntaje total"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__margin_amount
+msgid "Total margin in money for this line (selling - cost) * qty."
+msgstr "Margen total en dinero de esta línea: (venta - costo) * cantidad."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Totals"
+msgstr "Totales"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
+msgid "Trigger"
+msgstr "Condición"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_pos_audit_event__is_after_hours
+msgid "True if the event occurred outside the configured business hours (or on a weekend, when weekend-as-after-hours is enabled)."
+msgstr "Verdadero si el evento ocurrió fuera del horario comercial configurado (o en fin de semana, si se cuenta como fuera de horario)."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/js/dashboard.js:0 code:addons/pos_sentinel/static/src/xml/dashboard.xml:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Type"
+msgstr "Tipo"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Unable to load dashboard data. Please try again."
+msgstr "No se pudieron cargar los datos del panel. Intente nuevamente."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0 model:ir.model.fields,field_description:pos_sentinel.field_pos_audit_event__user_id model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "User"
+msgstr "Usuario"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_search
+msgid "Voids"
+msgstr "Anulaciones"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_alert_webhook_format
+msgid "Webhook Format"
+msgstr "Formato del webhook"
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_alert_webhook_url model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Webhook URL"
+msgstr "URL del webhook"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Webhook: %(host)s answered with error %(code)s."
+msgstr "Webhook: %(host)s respondió con el error %(code)s."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Webhook: %s"
+msgstr "Webhook: %s"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Webhook: no connection with %(host)s (%(error)s)."
+msgstr "Webhook: sin conexión con %(host)s (%(error)s)."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/models/pos_audit_event.py:0
+msgid "Webhook: the URL must be https and lead to a public host."
+msgstr "Webhook: la dirección debe ser https y llevar a un servidor público."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,field_description:pos_sentinel.field_res_config_settings__pos_sentinel_weekend_is_after_hours
+msgid "Weekends are After-Hours"
+msgstr "Los fines de semana son fuera de horario"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "Weekends are after-hours"
+msgstr "Los fines de semana son fuera de horario"
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "Weekly check overdue"
+msgstr "Revisión semanal atrasada"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "When enabled, POS Sentinel will notify you immediately by email and/or webhook for any high-risk POS event."
+msgstr "Si se activa, POS Sentinel avisa de inmediato por correo o webhook ante cualquier evento de riesgo alto."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_weekend_is_after_hours
+msgid "When enabled, all events on Saturday and Sunday are flagged as after-hours regardless of the time of day."
+msgstr "Si se activa, todos los eventos del sábado y el domingo se marcan como fuera de horario, a cualquier hora."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "When enabled, all events on Saturday and Sunday are flagged."
+msgstr "Si se activa, se marcan todos los eventos del sábado y el domingo."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_margin_evaluate_enabled
+msgid "When enabled, every POS order line is evaluated. Sales below cost generate a Critical \"Negative Margin\" event; sales below the configured margin threshold generate a Medium \"Low Margin\" event."
+msgstr "Si se activa, se evalúa cada línea de los pedidos. Las ventas bajo el costo generan un evento Crítico «Margen negativo»; las que quedan bajo el umbral configurado, un evento Medio «Margen bajo»."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_after_hours_enabled
+msgid "When enabled, every event created outside business hours (or on weekends if configured) is flagged with is_after_hours and receives an automatic risk score boost."
+msgstr "Si se activa, cada evento fuera del horario comercial (o en fin de semana, si así se configura) se marca y recibe un recargo automático de puntaje."
+
+#. module: pos_sentinel
+#: model:ir.model.fields,help:pos_sentinel.field_res_config_settings__pos_sentinel_margin_skip_zero_cost
+msgid "When enabled, products with standard_price = 0 are excluded from margin evaluation (avoids false positives on services or unconfigured products)."
+msgstr "Si se activa, los productos con costo 0 quedan fuera de la evaluación de margen (evita falsos positivos en servicios o productos sin configurar)."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0 model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "Worst Risk"
+msgstr "Mayor riesgo"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "YES"
+msgstr "SÍ"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "Yes"
+msgstr "Sí"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "You do not have access to this POS session."
+msgstr "No tiene acceso a esta sesión del punto de venta."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "critical"
+msgstr "crítico"
 
 #. module: pos_sentinel
 #: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_scoring_rule_form
 msgid "e.g. Void Line - High Amount"
-msgstr ""
+msgstr "ej. Línea anulada, monto alto"
 
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_justify_wizard_form
+msgid "event(s) were already justified and will be skipped."
+msgstr "evento(s) ya estaban justificados y se omiten."
+
+#. module: pos_sentinel
+#. odoo-javascript
+#: code:addons/pos_sentinel/static/src/xml/dashboard.xml:0
+msgid "high"
+msgstr "alto"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "https://hooks.slack.com/services/..."
+msgstr "https://hooks.slack.com/services/..."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_sentinel_settings
+msgid "manager@yourcompany.com, owner@yourcompany.com"
+msgstr "gerente@suempresa.com, duena@suempresa.com"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.view_pos_audit_event_form
+msgid "on"
+msgstr "el"
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_shift_pdf_template
+msgid "record(s) with tampered hash detected."
+msgstr "registro(s) con el hash alterado."
+
+#. module: pos_sentinel
+#: model_terms:ir.ui.view,arch_db:pos_sentinel.report_sentinel_pdf_template
+msgid "records with tampered integrity hash detected."
+msgstr "registros con el hash de integridad alterado."
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_report_wizard.py:0
+msgid "xlsxwriter is required for Excel export. Install it with: pip install xlsxwriter"
+msgstr "Para exportar a Excel se necesita xlsxwriter. Instálelo con: pip install xlsxwriter"
+
+#. module: pos_sentinel
+#. odoo-python
+#: code:addons/pos_sentinel/wizard/pos_sentinel_shift_report_wizard.py:0
+msgid "xlsxwriter is required. Install with: pip install xlsxwriter"
+msgstr "Se necesita xlsxwriter. Instálelo con: pip install xlsxwriter"
+
+#. module: pos_sentinel
+#: model:mail.template,subject:pos_sentinel.email_template_pos_sentinel_alert
+msgid "🚨 POS Sentinel: {{ object.risk_level.upper() }} — {{ object._get_event_type_label() }}"
+msgstr "🚨 POS Sentinel, {{ object.risk_level.upper() }}: {{ object._get_event_type_label() }}"
