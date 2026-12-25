@@ -18,6 +18,13 @@ DEFAULT_THRESHOLDS = {
 }
 
 
+def _is_closed(hour, start, end):
+    """Whether it is outside business hours, that may go past midnight (from 18 to 2)."""
+    if start < end:
+        return hour < start or hour >= end
+    return end <= hour < start
+
+
 class PosScoringRule(models.Model):
     _name = 'pos.scoring.rule'
     _description = 'POS Scoring Rule'
@@ -108,8 +115,7 @@ class PosScoringRule(models.Model):
 
     @api.model
     def _get_event_types(self):
-        from .pos_audit_event import EVENT_TYPES
-        return EVENT_TYPES
+        return self.env['pos.audit.event']._fields['event_type']._description_selection(self.env)
 
     @api.constrains('base_score')
     def _check_base_score(self):
@@ -170,6 +176,7 @@ class PosScoringEngine(models.AbstractModel):
                     vals.get('user_id', self.env.uid),
                     vals.get('pos_session_id'),
                     rule.frequency_window_minutes,
+                    vals.get('employee_id'),
                 )
                 if freq >= rule.frequency_threshold:
                     score *= rule.frequency_multiplier
@@ -200,14 +207,15 @@ class PosScoringEngine(models.AbstractModel):
         return self.env['pos.scoring.rule'].sudo().search(domain, order='sequence')
 
     @api.model
-    def _count_recent_events(self, event_type, user_id, session_id, window_minutes):
-        """Count recent events of the same type by the same user (company-scoped)."""
+    def _count_recent_events(self, event_type, user_id, session_id, window_minutes, employee_id=False):
+        """Count recent events of the same type by the same cashier (company-scoped)."""
         from datetime import timedelta
         cutoff = fields.Datetime.now() - timedelta(minutes=window_minutes)
 
         domain = [
             ('event_type', '=', event_type),
             ('user_id', '=', user_id),
+            ('employee_id', '=', employee_id),
             ('create_date', '>=', cutoff),
             ('company_id', 'in', self.env.companies.ids),
         ]
@@ -228,7 +236,7 @@ class PosScoringEngine(models.AbstractModel):
             tz = pytz.UTC
         now_local = pytz.UTC.localize(now_utc).astimezone(tz)
         current_hour = now_local.hour + now_local.minute / 60.0
-        return current_hour < rule.business_hours_start or current_hour >= rule.business_hours_end
+        return _is_closed(current_hour, rule.business_hours_start, rule.business_hours_end)
 
     @api.model
     def _evaluate_after_hours_global(self):
@@ -262,6 +270,8 @@ class PosScoringEngine(models.AbstractModel):
         now_local = pytz.UTC.localize(fields.Datetime.now()).astimezone(tz)
         current_hour = now_local.hour + now_local.minute / 60.0
         weekday = now_local.weekday()  # Monday=0, Sunday=6
+        if current_hour < end < start:
+            weekday = (weekday - 1) % 7  # still the shift that started the day before
 
         # Weekend check first (highest priority)
         if weekend_after_hours and weekday >= 5:
@@ -272,7 +282,7 @@ class PosScoringEngine(models.AbstractModel):
             }
 
         # Hours check
-        if current_hour < start or current_hour >= end:
+        if _is_closed(current_hour, start, end):
             return {
                 'is_after_hours': True,
                 'boost': boost,

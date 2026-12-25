@@ -2,18 +2,18 @@
 
 import logging
 
-from odoo import api, models
+from odoo import models
 
 _logger = logging.getLogger(__name__)
 
 
 class PosOrder(models.Model):
-    """Hook into pos.order to evaluate margin events post-creation.
+    """Hook into pos.order to evaluate margin events once an order is paid.
 
-    For each line of every newly-synced POS order, we compute the effective
-    margin (selling price after discount, before tax — vs product cost) and
-    raise either a 'negative_margin' or 'low_margin' audit event when below
-    the configured threshold.
+    For each line of the order, we compute the effective margin (selling
+    price after discount, before tax — vs product cost) and raise either a
+    'negative_margin' or 'low_margin' audit event when below the configured
+    threshold.
     """
     _inherit = 'pos.order'
 
@@ -33,16 +33,22 @@ class PosOrder(models.Model):
 
     def _pos_sentinel_log_margin_for_line(self, line, settings):
         """Evaluate one POS order line and log a margin event if applicable."""
-        product = line.product_id
+        order = line.order_id
+        product = line.product_id.with_company(order.company_id)
         if not product:
             return False
 
-        cost = product.standard_price or 0.0
+        # The cost is in the currency of the company, the price in that of the till.
+        cost = product.cost_currency_id._convert(
+            product.standard_price or 0.0, order.currency_id, order.company_id,
+            order.date_order, round=False,
+        )
         if settings['skip_zero_cost'] and cost <= 0:
             return False
 
+        # A returned product (negative quantity) is not a sale: nothing is lost on it.
         qty = line.qty or 0.0
-        if qty == 0:
+        if qty <= 0:
             return False
 
         # price_subtotal: total amount of the line BEFORE tax, AFTER discount.
@@ -68,7 +74,6 @@ class PosOrder(models.Model):
         else:
             return False
 
-        order = line.order_id
         details = {
             'order_name': order.name or '',
             'product_name': product.display_name or '',
@@ -89,6 +94,7 @@ class PosOrder(models.Model):
                 'pos_session_id': order.session_id.id if order.session_id else False,
                 'pos_order_id': order.id,
                 'pos_config_id': order.config_id.id if order.config_id else False,
+                'employee_id': order.employee_id.id if 'employee_id' in order._fields else False,
                 'product_id': product.id,
                 'amount': margin_amount_total,
                 'currency_id': order.currency_id.id if order.currency_id else False,
@@ -118,12 +124,17 @@ class PosOrder(models.Model):
             for line in order.lines:
                 self._pos_sentinel_log_margin_for_line(line, settings)
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        orders = super().create(vals_list)
-        try:
-            orders._pos_sentinel_evaluate_margins()
-        except Exception as e:
-            # Never break order creation because of margin evaluation
-            _logger.warning("POS Sentinel: margin evaluation skipped: %s", e)
-        return orders
+    def _process_saved_order(self, draft):
+        """Judge the order when it is paid, with its final lines and prices.
+
+        It goes last, once the picking and the invoice are done: from the first
+        event until the end of the transaction, the other tills wait to log theirs.
+        """
+        result = super()._process_saved_order(draft)
+        if not draft and self.state != 'cancel':
+            try:
+                self._pos_sentinel_evaluate_margins()
+            except Exception as e:
+                # Never break a sale because of margin evaluation
+                _logger.warning("POS Sentinel: margin evaluation skipped: %s", e)
+        return result

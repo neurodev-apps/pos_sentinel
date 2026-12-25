@@ -4,7 +4,8 @@
     <template id="report_sentinel_shift_pdf_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="wizard">
-                <t t-set="d" t-value="data.get('report_data', {})"/>
+                <t t-set="d" t-value="reports[wizard.id]"/>
+                <t t-set="badges" t-value="{'critical': 'bg-danger', 'high': 'bg-warning text-dark', 'medium': 'bg-info text-dark'}"/>
                 <t t-call="web.external_layout">
                     <div class="page">
 
@@ -38,7 +39,7 @@
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">End:</td>
-                                        <td><t t-esc="d.get('stop_at', '') or 'Open'"/></td>
+                                        <td><t t-if="d.get('stop_at')" t-esc="d['stop_at']"/><t t-else="">Open</t></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">Duration:</td>
@@ -87,20 +88,9 @@
                                 <t t-foreach="d.get('by_risk', [])" t-as="item">
                                     <tr>
                                         <td>
-                                            <t t-if="item[0] == 'Critical'">
-                                                <span class="badge bg-danger"><t t-esc="item[0]"/></span>
-                                            </t>
-                                            <t t-elif="item[0] == 'High'">
-                                                <span class="badge bg-warning text-dark"><t t-esc="item[0]"/></span>
-                                            </t>
-                                            <t t-elif="item[0] == 'Medium'">
-                                                <span class="badge bg-info text-dark"><t t-esc="item[0]"/></span>
-                                            </t>
-                                            <t t-else="">
-                                                <span class="badge bg-secondary"><t t-esc="item[0]"/></span>
-                                            </t>
+                                            <span t-attf-class="badge #{badges.get(item[0], 'bg-secondary')}" t-attf-style="#{item[0] == 'critical' and 'color: white;' or ''}" t-out="item[1]"/>
                                         </td>
-                                        <td class="text-end"><t t-esc="item[1]"/></td>
+                                        <td class="text-end"><t t-esc="item[2]"/></td>
                                     </tr>
                                 </t>
                             </tbody>
@@ -126,7 +116,7 @@
                             </thead>
                             <tbody>
                                 <t t-foreach="d.get('by_cashier', [])" t-as="row">
-                                    <tr t-attf-style="#{row.get('worst_risk') in ('Critical','High') and 'background:#fde8e8;' or row.get('worst_risk') == 'Medium' and 'background:#fff8e1;' or ''}">
+                                    <tr t-attf-style="#{row.get('worst_risk') in ('critical', 'high') and 'background:#fde8e8;' or row.get('worst_risk') == 'medium' and 'background:#fff8e1;' or ''}">
                                         <td><t t-esc="row.get('uname', '')"/></td>
                                         <td class="text-end"><t t-esc="row.get('total_events', 0)"/></td>
                                         <td class="text-end"><t t-esc="row.get('voids', 0)"/></td>
@@ -136,18 +126,7 @@
                                         <td class="text-end"><t t-esc="row.get('cash_outs', 0)"/></td>
                                         <td class="text-end"><t t-esc="row.get('total_score', 0)"/></td>
                                         <td>
-                                            <t t-if="row.get('worst_risk') == 'Critical'">
-                                                <span class="badge bg-danger">Critical</span>
-                                            </t>
-                                            <t t-elif="row.get('worst_risk') == 'High'">
-                                                <span class="badge bg-warning text-dark">High</span>
-                                            </t>
-                                            <t t-elif="row.get('worst_risk') == 'Medium'">
-                                                <span class="badge bg-info text-dark">Medium</span>
-                                            </t>
-                                            <t t-else="">
-                                                <span class="badge bg-secondary"><t t-esc="row.get('worst_risk', '')"/></span>
-                                            </t>
+                                            <span t-attf-class="badge #{badges.get(row.get('worst_risk'), 'bg-secondary')}" t-attf-style="#{row.get('worst_risk') == 'critical' and 'color: white;' or ''}" t-out="row.get('worst_risk_label')"/>
                                         </td>
                                     </tr>
                                 </t>
@@ -172,20 +151,12 @@
                             </thead>
                             <tbody>
                                 <t t-foreach="d.get('top_events', [])" t-as="ev">
-                                    <tr t-attf-style="#{ev.get('risk_level') in ('Critical','High') and 'background:#fde8e8;' or 'background:#fff8e1;'}">
+                                    <tr t-attf-style="#{ev.get('risk_level') in ('critical', 'high') and 'background:#fde8e8;' or 'background:#fff8e1;'}">
                                         <td><t t-esc="ev.get('create_date', '')"/></td>
                                         <td><t t-esc="ev.get('event_type', '')"/></td>
                                         <td><t t-esc="ev.get('uname', '')"/></td>
                                         <td>
-                                            <t t-if="ev.get('risk_level') == 'Critical'">
-                                                <span class="badge bg-danger">Critical</span>
-                                            </t>
-                                            <t t-elif="ev.get('risk_level') == 'High'">
-                                                <span class="badge bg-warning text-dark">High</span>
-                                            </t>
-                                            <t t-else="">
-                                                <span class="badge bg-info text-dark"><t t-esc="ev.get('risk_level', '')"/></span>
-                                            </t>
+                                            <span t-attf-class="badge #{badges.get(ev.get('risk_level'), 'bg-secondary')}" t-attf-style="#{ev.get('risk_level') == 'critical' and 'color: white;' or ''}" t-out="ev.get('risk_label')"/>
                                         </td>
                                         <td class="text-end"><t t-esc="ev.get('risk_score', 0)"/></td>
                                         <td class="text-end"><t t-esc="ev.get('amount', 0)"/></td>

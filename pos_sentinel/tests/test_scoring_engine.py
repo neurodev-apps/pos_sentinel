@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from freezegun import freeze_time
+
 from odoo.tests.common import TransactionCase
 from odoo.exceptions import ValidationError
 
@@ -16,6 +18,8 @@ class TestScoringEngine(TransactionCase):
 
         # Deactivate default rules to test in isolation
         cls.ScoringRule.search([]).write({'active': False})
+        # ... and without depending on the time of day of the test
+        cls.env['ir.config_parameter'].sudo().set_param('pos_sentinel.after_hours_enabled', 'False')
 
     def _create_rule(self, event_type='void_line', base_score=20.0, **kwargs):
         vals = {
@@ -169,3 +173,65 @@ class TestScoringEngine(TransactionCase):
         rule.active = False
         result = self.ScoringEngine.compute_risk('void_line', {})
         self.assertEqual(result['risk_score'], 0.0)
+
+    # ── After hours ──────────────────────────────────────────────
+
+    def _event_scored(self, start, end):
+        ICP = self.env['ir.config_parameter'].sudo()
+        ICP.set_param('pos_sentinel.after_hours_enabled', 'True')
+        ICP.set_param('pos_sentinel.weekend_is_after_hours', 'False')
+        ICP.set_param('pos_sentinel.business_hours_start', start)
+        ICP.set_param('pos_sentinel.business_hours_end', end)
+        ICP.set_param('pos_sentinel.after_hours_boost', '25')
+        self._create_rule('refund', 40.0)
+        return self.AuditEvent.create_event('refund', {'amount': 5000})
+
+    def test_after_hours_raises_the_score(self):
+        """Outside business hours the configured boost reaches the event."""
+        event = self._event_scored('24.0', '0.0')
+        self.assertTrue(event.is_after_hours)
+        self.assertEqual(event.risk_score, 65.0)
+        self.assertEqual(event.risk_level, 'high')
+
+    def test_business_hours_may_go_past_midnight(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        self.env.company.partner_id.tz = 'UTC'
+        rule = self._create_rule(business_hours_start=18.0, business_hours_end=2.0)
+        for name, value in (('after_hours_enabled', 'True'), ('weekend_is_after_hours', 'True'),
+                            ('business_hours_start', '18.0'), ('business_hours_end', '2.0')):
+            ICP.set_param('pos_sentinel.' + name, value)
+        for moment, closed, closed_for_the_rule in (
+                ('2026-12-23 17:59:00', True, True),
+                ('2026-12-23 23:00:00', False, False),
+                ('2026-12-24 01:59:00', False, False),
+                ('2026-12-24 02:00:00', True, True),
+                ('2026-12-26 01:00:00', False, False),  # Saturday, but the shift of Friday
+                ('2026-12-26 23:00:00', True, False)):  # Saturday
+            with freeze_time(moment), self.subTest(moment=moment):
+                self.assertEqual(self.ScoringEngine._evaluate_after_hours_global()['is_after_hours'], closed)
+                self.assertEqual(self.ScoringEngine._is_after_hours(rule), closed_for_the_rule)
+
+    def test_what_is_on_by_default_can_be_turned_off(self):
+        # Odoo refuses to save the settings of a till that is open.
+        self.env['pos.session'].search([]).state = 'closed'
+        Settings = self.env['res.config.settings']
+        off = {
+            'pos_sentinel_margin_evaluate_enabled': False,
+            'pos_sentinel_margin_threshold_pct': 0.0,
+            'pos_sentinel_margin_skip_zero_cost': False,
+            'pos_sentinel_after_hours_enabled': False,
+            'pos_sentinel_business_hours_start': 0.0,
+            'pos_sentinel_after_hours_boost': 0.0,
+        }
+        Settings.create(off).set_values()
+        saved = Settings.create({})
+        self.assertEqual({name: saved[name] for name in off}, off)
+        self.assertEqual(self.ScoringEngine._evaluate_after_hours_global()['reason'], 'disabled')
+        saved.pos_sentinel_after_hours_enabled = True
+        saved.set_values()
+        self.assertTrue(Settings.create({}).pos_sentinel_after_hours_enabled)
+
+    def test_business_hours_leave_the_score_alone(self):
+        event = self._event_scored('0.01', '24.0')
+        self.assertFalse(event.is_after_hours)
+        self.assertEqual(event.risk_score, 40.0)

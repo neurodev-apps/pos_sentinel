@@ -5,14 +5,13 @@ import hmac
 import json
 import logging
 import secrets
-import threading
 from datetime import datetime as dt
+
+import psycopg2
 
 _logger = logging.getLogger(__name__)
 
-# Salt cache keyed by DB name — multi-DB safe
-_salt_cache = {}
-_salt_lock = threading.Lock()
+SALT_PARAM = 'pos_sentinel.hash_salt'
 
 # Hash algorithm versions stored on each event (PS-CR-01/02).
 #   None / 1 -> legacy salted SHA-256 (events created before the upgrade)
@@ -64,35 +63,36 @@ def compute_event_hash_v2(env, fields):
     ).hexdigest()
 
 
-def invalidate_salt_cache():
-    """Clear the salt cache for all databases."""
-    with _salt_lock:
-        _salt_cache.clear()
-
-
 def get_sentinel_salt(env):
-    """Retrieve the hash salt from ir.config_parameter.
+    """Return the secret that signs the events, creating it the first time.
 
-    If ``pos_sentinel.hash_salt`` does not exist, a cryptographically-secure
-    random 64-char hex salt is generated and persisted.
-
-    The result is cached per database name so multi-DB Odoo processes each
-    use the correct salt.  Access is serialised with ``_salt_lock``.
+    There is no cache of our own: Odoo already keeps system parameters in memory,
+    and it refreshes them in every process when the value changes.
     """
-    dbname = env.cr.dbname
-    with _salt_lock:
-        if dbname in _salt_cache:
-            return _salt_cache[dbname]
+    return env['ir.config_parameter'].sudo().get_param(SALT_PARAM) or _create_salt(env)
 
-        ICP = env['ir.config_parameter'].sudo()
-        salt = ICP.get_param('pos_sentinel.hash_salt')
-        if not salt:
-            salt = secrets.token_hex(32)
-            ICP.set_param('pos_sentinel.hash_salt', salt)
-            _logger.info("POS Sentinel: generated new hash salt for DB %s", dbname)
 
-        _salt_cache[dbname] = salt
-        return salt
+def _create_salt(env):
+    """Create the secret in a transaction of its own and return it.
+
+    The event being signed can still be undone, together with the sale that caused
+    it. A secret created along with it would be undone too, after signing others.
+    """
+    for retry in (True, False):
+        try:
+            with env.registry.cursor() as cr:
+                cr.execute("SELECT value FROM ir_config_parameter WHERE key = %s", (SALT_PARAM,))
+                row = cr.fetchone()
+                if row and row[0]:
+                    return row[0]
+                salt = secrets.token_hex(32)
+                env(cr=cr)['ir.config_parameter'].sudo().set_param(SALT_PARAM, salt)
+            _logger.info("POS Sentinel: generated new hash salt for DB %s", env.cr.dbname)
+            return salt
+        except (psycopg2.IntegrityError, psycopg2.OperationalError):
+            # Another process created it at the same time: read that one.
+            if not retry:
+                raise
 
 
 def compute_event_hash(env, user_id, event_type, pos_session_id, pos_order_id,

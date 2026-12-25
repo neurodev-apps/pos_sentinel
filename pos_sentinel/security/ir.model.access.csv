@@ -9,3 +9,10 @@ access_pos_sentinel_report_wizard_manager,pos.sentinel.report.wizard.manager,mod
 access_pos_sentinel_justify_wizard_manager,pos.sentinel.justify.wizard.manager,model_pos_sentinel_justify_wizard,pos_sentinel.group_pos_security_manager,1,1,1,0
 access_pos_sentinel_shift_report_wizard_auditor,pos.sentinel.shift.report.wizard.auditor,model_pos_sentinel_shift_report_wizard,pos_sentinel.group_pos_auditor,1,1,1,0
 access_pos_sentinel_shift_report_wizard_manager,pos.sentinel.shift.report.wizard.manager,model_pos_sentinel_shift_report_wizard,pos_sentinel.group_pos_security_manager,1,1,1,0
+access_pos_session_auditor,pos.session.auditor,point_of_sale.model_pos_session,pos_sentinel.group_pos_auditor,1,0,0,0
+access_pos_config_auditor,pos.config.auditor,point_of_sale.model_pos_config,pos_sentinel.group_pos_auditor,1,0,0,0
+access_pos_order_auditor,pos.order.auditor,point_of_sale.model_pos_order,pos_sentinel.group_pos_auditor,1,0,0,0
+access_pos_order_line_auditor,pos.order.line.auditor,point_of_sale.model_pos_order_line,pos_sentinel.group_pos_auditor,1,0,0,0
+access_pos_payment_auditor,pos.payment.auditor,point_of_sale.model_pos_payment,pos_sentinel.group_pos_auditor,1,0,0,0
+access_pos_payment_method_auditor,pos.payment.method.auditor,point_of_sale.model_pos_payment_method,pos_sentinel.group_pos_auditor,1,0,0,0
+access_stock_picking_auditor,stock.picking.auditor,stock.model_stock_picking,pos_sentinel.group_pos_auditor,1,0,0,0

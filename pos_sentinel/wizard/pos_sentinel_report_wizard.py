@@ -2,19 +2,15 @@
 
 import base64
 import io
-import json
 import logging
 from datetime import timedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
-from ..models.pos_audit_event import EVENT_TYPES, RISK_LEVELS
+from ..models.pos_audit_event import CASHIER_GROUP, CASHIER_JOIN, CASHIER_NAME
 
 _logger = logging.getLogger(__name__)
-
-EVENT_TYPE_LABELS = dict(EVENT_TYPES)
-RISK_LEVEL_LABELS = dict(RISK_LEVELS)
 
 
 class PosSentinelReportWizard(models.TransientModel):
@@ -66,9 +62,13 @@ class PosSentinelReportWizard(models.TransientModel):
         """PS-MD-04: if date_to is at midnight, treat it as end-of-day so the
         last day's events are not silently excluded by the ``<=`` comparison."""
         dt = self.date_to
-        if dt and dt.hour == 0 and dt.minute == 0 and dt.second == 0:
+        if dt and self._local(dt).endswith('00:00:00'):
             return dt + timedelta(days=1) - timedelta(seconds=1)
         return dt
+
+    def _local(self, dt):
+        """Write a date of the database (UTC) with the clock of the user."""
+        return fields.Datetime.context_timestamp(self, dt).strftime('%Y-%m-%d %H:%M:%S') if dt else ''
 
     def _get_events(self):
         """Fetch events matching the wizard filters, company-scoped.
@@ -129,14 +129,12 @@ class PosSentinelReportWizard(models.TransientModel):
 
         # Summary by user
         self.env.cr.execute(f"""
-            SELECT COALESCE(rp.name, ru.login) as uname,
+            SELECT {CASHIER_NAME} as uname,
                    COUNT(*) as cnt,
                    COALESCE(SUM(pae.risk_score), 0) as total_score
-            FROM pos_audit_event pae
-            JOIN res_users ru ON pae.user_id = ru.id
-            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+            FROM pos_audit_event pae{CASHIER_JOIN}
             {qual_where}
-            GROUP BY rp.name, ru.login
+            GROUP BY {CASHIER_GROUP}
             ORDER BY total_score DESC
         """, params)
         by_user_raw = self.env.cr.dictfetchall()
@@ -152,20 +150,22 @@ class PosSentinelReportWizard(models.TransientModel):
         # For the detail sheet (Excel only), fetch events via ORM with limit
         events = self._get_events()
 
+        type_labels = self.env['pos.audit.event']._get_labels('event_type')
+        risk_labels = self.env['pos.audit.event']._get_labels('risk_level')
         risk_order = ['critical', 'high', 'medium', 'low', 'none']
         by_risk = []
         for rl in risk_order:
             if rl in by_risk_raw:
-                by_risk.append((RISK_LEVEL_LABELS.get(rl, rl), by_risk_raw[rl]))
+                by_risk.append((rl, risk_labels.get(rl, rl), by_risk_raw[rl]))
 
         return {
             'date_from': self.date_from,
             'date_to': self.date_to,
-            'risk_filter': dict(self._fields['risk_levels'].selection).get(self.risk_levels),
+            'risk_filter': dict(self._fields['risk_levels']._description_selection(self.env)).get(self.risk_levels),
             'total': totals['total'],
             'tampered': totals['tampered'],
             'by_risk': by_risk,
-            'by_type': [(EVENT_TYPE_LABELS.get(r['event_type'], r['event_type']), r['cnt'])
+            'by_type': [(type_labels.get(r['event_type'], r['event_type']), r['cnt'])
                         for r in by_type_raw],
             'by_user': [(r['uname'], r['cnt'], round(float(r['total_score']), 1))
                         for r in by_user_raw],
@@ -178,12 +178,14 @@ class PosSentinelReportWizard(models.TransientModel):
     def action_generate_pdf(self):
         """Generate and download PDF report."""
         self.ensure_one()
+        return self.env.ref('pos_sentinel.action_report_sentinel_pdf').report_action(self)
+
+    def _get_pdf_data(self):
+        """Content of the PDF. It is computed when printing, and never goes through the browser."""
         data = self._get_report_data()
-        return self.env.ref(
-            'pos_sentinel.action_report_sentinel_pdf'
-        ).report_action(self, data={'report_data': {
-            'date_from': fields.Datetime.to_string(data['date_from']),
-            'date_to': fields.Datetime.to_string(data['date_to']),
+        return {
+            'date_from': self._local(data['date_from']),
+            'date_to': self._local(data['date_to']),
             'risk_filter': data['risk_filter'],
             'total': data['total'],
             'tampered': data['tampered'],
@@ -191,7 +193,7 @@ class PosSentinelReportWizard(models.TransientModel):
             'by_type': data['by_type'],
             'by_user': data['by_user'],
             'company_name': data['company'].name,
-        }})
+        }
 
     # ── Excel ─────────────────────────────────────────────────────
 
@@ -239,33 +241,34 @@ class PosSentinelReportWizard(models.TransientModel):
         ws.set_column('A:A', 25)
         ws.set_column('B:B', 15)
 
-        ws.write(0, 0, 'POS Sentinel Report', title_fmt)
-        ws.write(1, 0, f"Company: {data['company'].name}")
-        ws.write(2, 0, f"Period: {data['date_from'].strftime('%Y-%m-%d')} to {data['date_to'].strftime('%Y-%m-%d')}")
-        ws.write(3, 0, f"Filter: {data['risk_filter']}")
+        ws.write(0, 0, _('POS Sentinel Report'), title_fmt)
+        ws.write(1, 0, _('Company: %s', data['company'].name))
+        ws.write(2, 0, _('Period: %(start)s to %(end)s',
+                         start=self._local(data['date_from'])[:10], end=self._local(data['date_to'])[:10]))
+        ws.write(3, 0, _('Filter: %s', data['risk_filter']))
 
         row = 5
-        ws.write(row, 0, 'Summary', subtitle_fmt)
+        ws.write(row, 0, _('Summary'), subtitle_fmt)
         ws.write(row, 1, '', subtitle_fmt)
         row += 1
-        ws.write(row, 0, 'Total Events')
+        ws.write(row, 0, _('Total Events'))
         ws.write(row, 1, data['total'], num_fmt)
         row += 1
-        ws.write(row, 0, 'Tampered Records')
+        ws.write(row, 0, _('Tampered Records'))
         ws.write(row, 1, data['tampered'], num_fmt)
 
         row += 2
-        ws.write(row, 0, 'By Risk Level', subtitle_fmt)
-        ws.write(row, 1, 'Count', subtitle_fmt)
+        ws.write(row, 0, _('By Risk Level'), subtitle_fmt)
+        ws.write(row, 1, _('Count'), subtitle_fmt)
         row += 1
-        for label, count in data['by_risk']:
+        for _level, label, count in data['by_risk']:
             ws.write(row, 0, label)
             ws.write(row, 1, count, num_fmt)
             row += 1
 
         row += 1
-        ws.write(row, 0, 'By Event Type', subtitle_fmt)
-        ws.write(row, 1, 'Count', subtitle_fmt)
+        ws.write(row, 0, _('By Event Type'), subtitle_fmt)
+        ws.write(row, 1, _('Count'), subtitle_fmt)
         row += 1
         for label, count in data['by_type']:
             ws.write(row, 0, label)
@@ -274,8 +277,10 @@ class PosSentinelReportWizard(models.TransientModel):
 
         # ── Sheet 2: Events Detail ───────────────────────────────
         ws2 = wb.add_worksheet('Events')
-        headers = ['Date', 'Event Type', 'User', 'Risk Level', 'Risk Score',
-                   'Amount', 'Product', 'POS Config', 'Order', 'Hash', 'Tampered']
+        type_labels = self.env['pos.audit.event']._get_labels('event_type')
+        risk_labels = self.env['pos.audit.event']._get_labels('risk_level')
+        headers = [_('Date'), _('Event Type'), _('User'), _('Risk Level'), _('Risk Score'),
+                   _('Amount'), _('Product'), _('Point of Sale'), _('Order'), _('Hash'), _('Tampered')]
         widths = [20, 18, 20, 12, 10, 14, 25, 18, 15, 66, 10]
         for i, (h, w) in enumerate(zip(headers, widths)):
             ws2.set_column(i, i, w)
@@ -288,17 +293,17 @@ class PosSentinelReportWizard(models.TransientModel):
             elif ev.risk_level == 'high':
                 fmt = risk_high
 
-            ws2.write(row_idx, 0, ev.create_date.strftime('%Y-%m-%d %H:%M:%S') if ev.create_date else '', fmt or date_fmt)
-            ws2.write(row_idx, 1, EVENT_TYPE_LABELS.get(ev.event_type, ev.event_type), fmt)
-            ws2.write(row_idx, 2, ev.user_id.name or '', fmt)
-            ws2.write(row_idx, 3, RISK_LEVEL_LABELS.get(ev.risk_level, ''), fmt)
+            ws2.write(row_idx, 0, self._local(ev.create_date), fmt or date_fmt)
+            ws2.write(row_idx, 1, type_labels.get(ev.event_type, ev.event_type), fmt)
+            ws2.write(row_idx, 2, ev.employee_id.name or ev.user_id.name or '', fmt)
+            ws2.write(row_idx, 3, risk_labels.get(ev.risk_level, ''), fmt)
             ws2.write(row_idx, 4, ev.risk_score or 0, fmt or score_fmt)
             ws2.write(row_idx, 5, ev.amount or 0, fmt or num_fmt)
             ws2.write(row_idx, 6, ev.product_id.display_name or '', fmt)
             ws2.write(row_idx, 7, ev.pos_config_id.name or '', fmt)
             ws2.write(row_idx, 8, ev.pos_order_id.name or '', fmt)
             ws2.write(row_idx, 9, ev.hash or '', fmt)
-            ws2.write(row_idx, 10, 'YES' if ev.is_tampered else '', fmt)
+            ws2.write(row_idx, 10, _('YES') if ev.is_tampered else '', fmt)
 
             if row_idx >= 10000:
                 break
@@ -310,9 +315,9 @@ class PosSentinelReportWizard(models.TransientModel):
         ws3.set_column('A:A', 30)
         ws3.set_column('B:B', 12)
         ws3.set_column('C:C', 14)
-        ws3.write(0, 0, 'User', header_fmt)
-        ws3.write(0, 1, 'Events', header_fmt)
-        ws3.write(0, 2, 'Total Score', header_fmt)
+        ws3.write(0, 0, _('User'), header_fmt)
+        ws3.write(0, 1, _('Events'), header_fmt)
+        ws3.write(0, 2, _('Total Score'), header_fmt)
 
         for row_idx, (user, count, score) in enumerate(data['by_user'], 1):
             ws3.write(row_idx, 0, user)
@@ -347,3 +352,18 @@ class PosSentinelReportWizard(models.TransientModel):
         if self.report_format == 'pdf':
             return self.action_generate_pdf()
         return self.action_generate_xlsx()
+
+
+class PosSentinelReport(models.AbstractModel):
+    _name = 'report.pos_sentinel.report_sentinel_pdf_template'
+    _description = 'POS Sentinel Report'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        wizards = self.env['pos.sentinel.report.wizard'].browse(docids)
+        return {
+            'doc_ids': docids,
+            'doc_model': wizards._name,
+            'docs': wizards,
+            'reports': {wizard.id: wizard._get_pdf_data() for wizard in wizards},
+        }

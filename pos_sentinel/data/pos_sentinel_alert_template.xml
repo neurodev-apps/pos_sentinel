@@ -6,7 +6,7 @@
     <record id="email_template_pos_sentinel_alert" model="mail.template">
         <field name="name">POS Sentinel — Critical Alert</field>
         <field name="model_id" ref="model_pos_audit_event"/>
-        <field name="subject">🚨 POS Sentinel: {{ object.risk_level.upper() }} — {{ object.event_type }}</field>
+        <field name="subject">🚨 POS Sentinel: {{ object.risk_level.upper() }} — {{ object._get_event_type_label() }}</field>
         <field name="email_from">{{ (user.email_formatted or user.company_id.email_formatted or '') }}</field>
         <field name="email_to">{{ ctx.get('alert_email_to', '') }}</field>
         <field name="lang">{{ object.user_id.lang or user.lang }}</field>
@@ -22,18 +22,18 @@
         <t t-else="">⚠️ High Risk Detected</t>
       </h1>
       <div style="margin-top:8px;font-size:13px;opacity:0.95;">
-        Score: <b><t t-out="object.risk_score"/>/100</b> · <t t-out="object.create_date"/>
+        Score: <b><t t-out="object.risk_score"/>/100</b> · <t t-out="format_datetime(object.create_date, tz=object.user_id.tz or 'UTC')"/>
       </div>
     </div>
     <div style="padding:28px 32px;color:#333;">
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <tr style="border-bottom:1px solid #eee;">
           <td style="padding:10px 0;color:#666;width:38%;">Event Type</td>
-          <td style="padding:10px 0;font-weight:600;"><t t-out="dict(object._fields['event_type'].selection).get(object.event_type, object.event_type)"/></td>
+          <td style="padding:10px 0;font-weight:600;"><t t-out="object._get_event_type_label()"/></td>
         </tr>
         <tr style="border-bottom:1px solid #eee;">
           <td style="padding:10px 0;color:#666;">Cashier</td>
-          <td style="padding:10px 0;font-weight:600;"><t t-out="object.user_id.name or '—'"/></td>
+          <td style="padding:10px 0;font-weight:600;"><t t-out="object.employee_id.name or object.user_id.name or '—'"/></td>
         </tr>
         <tr style="border-bottom:1px solid #eee;">
           <td style="padding:10px 0;color:#666;">POS Configuration</td>
