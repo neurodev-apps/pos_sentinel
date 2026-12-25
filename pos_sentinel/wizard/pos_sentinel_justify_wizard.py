@@ -65,6 +65,7 @@ class PosSentinelJustifyWizard(models.TransientModel):
 
     @api.depends('event_ids')
     def _compute_summary(self):
+        labels = self.env['pos.audit.event']._get_labels('risk_level')
         for w in self:
             count = len(w.event_ids)
             w.event_count = count
@@ -75,8 +76,8 @@ class PosSentinelJustifyWizard(models.TransientModel):
                 continue
             if count == 1:
                 ev = w.event_ids
-                w.summary_label = ev.event_label or ''
-                w.risk_breakdown = dict(ev._fields['risk_level'].selection).get(ev.risk_level, ev.risk_level or '')
+                w.summary_label = ev.display_name or ''
+                w.risk_breakdown = labels.get(ev.risk_level, '')
             else:
                 w.summary_label = _('%s events selected') % count
                 buckets = {'critical': 0, 'high': 0, 'medium': 0, 'low': 0, 'none': 0}
@@ -86,7 +87,7 @@ class PosSentinelJustifyWizard(models.TransientModel):
                 parts = []
                 for level in ('critical', 'high', 'medium', 'low', 'none'):
                     if buckets[level]:
-                        parts.append('%s %s' % (buckets[level], level.capitalize()))
+                        parts.append('%s %s' % (buckets[level], labels[level]))
                 w.risk_breakdown = ' · '.join(parts)
 
     # ── Actions ──────────────────────────────────────────────────

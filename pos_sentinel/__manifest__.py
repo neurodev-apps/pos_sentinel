@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'POS Sentinel - Behavioral Fraud Detection',
-    'version': '17.0.1.11.0',
+    'version': '17.0.1.12.0',
     'category': 'Point of Sale',
     'summary': 'Real-time behavioral fraud detection, margin anomaly alerts and immutable audit trail for Odoo POS',
     'description': """
@@ -19,7 +19,7 @@ Key Features
 * **Margin Anomaly Detection**: Flags POS sales below cost (Critical) or below configurable margin threshold (Medium) — catches collusion and pricing errors instantly.
 * **After-Hours Activity Detection**: Every event is checked against your configured business hours. Operations outside hours (or on weekends, optional) get an automatic risk score boost and are flagged for filtering, reporting, and investigation.
 * **Immutable Audit Trail**: SHA-256 integrity hashing with dynamic salt — tamper-evident.
-* **Real-time Alerts**: Automatic email + webhook (Slack / Telegram / Discord / Twilio) notifications when risk thresholds are exceeded.
+* **Real-time Alerts**: Automatic email + webhook (Slack / Telegram / Discord / any service that takes a JSON POST) notifications when risk thresholds are exceeded.
 * **Compliance Dashboard**: OWL 2 dashboard with charts and drill-down analytics.
 * **Bulk Justify (Forgiveness)**: Multi-event justification with single note — review high-risk events efficiently.
 * **Shift Report**: Per-session security report grouped by cashier (PDF + XLSX).
@@ -28,12 +28,12 @@ Key Features
 
 Monitored Events
 ----------------
-* Line voids and modifications after payment
+* Line voids, quantity changes and removed payments
 * Manual price overrides and excessive discounts
 * Refunds and returns
 * Cash movements (in/out)
-* Session open/close anomalies
-* Order deletions and sequence gaps
+* Session opening and closing
+* Order deletions
 * **Negative-margin sales (sale below cost)**
 * **Low-margin sales (below configured threshold)**
 
@@ -44,7 +44,7 @@ Security
 * Sensitive-data minimisation: no customer PII stored in the audit log
 * Automated full-chain integrity verification via scheduled action
 * SSRF-hardened webhook alerts (https-only, internal hosts blocked)
-* Separation of duties: POS Auditor (read-only) vs Security Manager (config)
+* Separation of duties: POS Auditor (reads the events, the reports and the sale behind each event) vs Security Manager (config). The administrator starts as Security Manager; the roles are given in Settings > Users
     """,
     'author': 'NeuroDev',
     'website': 'https://neurodev.cl',
@@ -52,6 +52,7 @@ Security
     'license': 'OPL-1',
     'price': 299.00,
     'currency': 'USD',
+    'post_init_hook': 'post_init_hook',
     'uninstall_hook': 'uninstall_hook',
     'depends': [
         'point_of_sale',

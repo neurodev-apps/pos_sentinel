@@ -3,8 +3,12 @@
 import logging
 from datetime import timedelta
 
+import pytz
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
+
+from .pos_audit_event import CASHIER_GROUP, CASHIER_JOIN, CASHIER_NAME
 
 _logger = logging.getLogger(__name__)
 
@@ -27,6 +31,9 @@ class PosSentinelDashboard(models.AbstractModel):
                 "the POS Sentinel dashboard."
             )
         now = fields.Datetime.now()
+        labels = {
+            name: self.env['pos.audit.event']._get_labels(name) for name in ('event_type', 'risk_level')
+        }
 
         def _parse_dt(value, fallback):
             """Accept both Odoo format ('YYYY-MM-DD HH:MM:SS') and ISO 8601
@@ -59,6 +66,7 @@ class PosSentinelDashboard(models.AbstractModel):
                 'integrity': self._get_integrity_status(),
                 'recent_critical': [],
                 'heatmap': [], 'heatmap_users': [], 'heatmap_max': 1.0,
+                'labels': labels,
             }
 
         heatmap_data = self._get_heatmap_data(dt_from, dt_to, company_ids)
@@ -76,7 +84,13 @@ class PosSentinelDashboard(models.AbstractModel):
             'heatmap': heatmap_data['rows'],
             'heatmap_users': heatmap_data['users'],
             'heatmap_max': heatmap_data['max'],
+            'labels': labels,
         }
+
+    def _get_timezone(self):
+        """Name of the timezone of the user: the database keeps the dates in UTC."""
+        name = self.env.context.get('tz') or self.env.user.tz
+        return name if name in pytz.all_timezones_set else 'UTC'
 
     def _get_summary(self, dt_from, dt_to, company_ids):
         """Summary cards: total events, by risk level, avg score."""
@@ -132,32 +146,29 @@ class PosSentinelDashboard(models.AbstractModel):
         """Events per day for line chart."""
         self.env.cr.execute("""
             SELECT
-                to_char(create_date::date, 'YYYY-MM-DD') AS day,
+                to_char(create_date AT TIME ZONE 'UTC' AT TIME ZONE %s, 'YYYY-MM-DD') AS day,
                 COUNT(*) AS total,
                 COUNT(*) FILTER (WHERE risk_level IN ('high', 'critical')) AS risky
             FROM pos_audit_event
             WHERE create_date BETWEEN %s AND %s
               AND company_id IN %s
-            GROUP BY create_date::date
-            ORDER BY create_date::date
-        """, (dt_from, dt_to, tuple(company_ids)))
+            GROUP BY day
+            ORDER BY day
+        """, (self._get_timezone(), dt_from, dt_to, tuple(company_ids)))
         return self.env.cr.dictfetchall()
 
     def _get_events_by_user(self, dt_from, dt_to, company_ids):
-        """Top 10 users by total risk score."""
-        self.env.cr.execute("""
+        """Top 10 cashiers by total risk score."""
+        self.env.cr.execute(f"""
             SELECT
-                ru.login AS user_login,
-                COALESCE(rp.name, ru.login) AS user_name,
+                {CASHIER_NAME} AS user_name,
                 COUNT(*) AS event_count,
                 COALESCE(SUM(pae.risk_score), 0) AS total_score,
                 COALESCE(AVG(pae.risk_score), 0) AS avg_score
-            FROM pos_audit_event pae
-            JOIN res_users ru ON pae.user_id = ru.id
-            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+            FROM pos_audit_event pae{CASHIER_JOIN}
             WHERE pae.create_date BETWEEN %s AND %s
               AND pae.company_id IN %s
-            GROUP BY ru.id, ru.login, rp.name
+            GROUP BY {CASHIER_GROUP}
             ORDER BY total_score DESC
             LIMIT 10
         """, (dt_from, dt_to, tuple(company_ids)))
@@ -195,14 +206,19 @@ class PosSentinelDashboard(models.AbstractModel):
             tampered_count = int(ICP.get_param('pos_sentinel.last_tampered_count', '0'))
         except (ValueError, TypeError):
             tampered_count = 0
+        last_check = ICP.get_param('pos_sentinel.last_integrity_check', '')
+        # It runs every week: past that, a green light would certify nothing.
+        overdue = not last_check or (
+            fields.Datetime.now() - fields.Datetime.to_datetime(last_check) > timedelta(days=8))
         return {
-            'last_check': ICP.get_param('pos_sentinel.last_integrity_check', ''),
+            'last_check': last_check,
+            'is_overdue': overdue,
             'tampered_count': tampered_count,
         }
 
     def _get_recent_critical(self, dt_from, dt_to, company_ids):
         """Last 20 critical/high risk events for the activity feed."""
-        self.env.cr.execute("""
+        self.env.cr.execute(f"""
             SELECT
                 pae.id,
                 pae.event_type,
@@ -210,11 +226,9 @@ class PosSentinelDashboard(models.AbstractModel):
                 pae.risk_score,
                 pae.amount,
                 pae.create_date,
-                COALESCE(rp.name, ru.login) AS user_name,
+                {CASHIER_NAME} AS user_name,
                 pae.details
-            FROM pos_audit_event pae
-            JOIN res_users ru ON pae.user_id = ru.id
-            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+            FROM pos_audit_event pae{CASHIER_JOIN}
             WHERE pae.create_date BETWEEN %s AND %s
               AND pae.company_id IN %s
               AND pae.risk_level IN ('high', 'critical')
@@ -229,20 +243,18 @@ class PosSentinelDashboard(models.AbstractModel):
 
     def _get_heatmap_data(self, dt_from, dt_to, company_ids):
         """Risk heatmap: top 8 cashiers × 24 hours."""
-        self.env.cr.execute("""
+        self.env.cr.execute(f"""
             SELECT
-                COALESCE(rp.name, ru.login) AS user_name,
-                EXTRACT(HOUR FROM pae.create_date)::int AS hour,
+                {CASHIER_NAME} AS user_name,
+                EXTRACT(HOUR FROM pae.create_date AT TIME ZONE 'UTC' AT TIME ZONE %s)::int AS hour,
                 COUNT(*) AS event_count,
                 COALESCE(SUM(pae.risk_score), 0) AS risk_sum
-            FROM pos_audit_event pae
-            JOIN res_users ru ON pae.user_id = ru.id
-            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+            FROM pos_audit_event pae{CASHIER_JOIN}
             WHERE pae.create_date BETWEEN %s AND %s
               AND pae.company_id IN %s
-            GROUP BY ru.id, rp.name, ru.login, EXTRACT(HOUR FROM pae.create_date)::int
+            GROUP BY {CASHIER_GROUP}, hour
             ORDER BY user_name, hour
-        """, (dt_from, dt_to, tuple(company_ids)))
+        """, (self._get_timezone(), dt_from, dt_to, tuple(company_ids)))
         rows = self.env.cr.dictfetchall()
         for row in rows:
             row['risk_sum'] = float(row['risk_sum'])

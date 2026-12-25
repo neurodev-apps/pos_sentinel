@@ -1,6 +1,18 @@
 # -*- coding: utf-8 -*-
 
-from odoo import api, fields, models
+from odoo import api, fields, models, _
+
+# Options that are on, or are not zero, unless somebody says otherwise. Odoo deletes the
+# parameter of an empty value, and then they would go back to being on.
+_KEPT_WHEN_EMPTY = (
+    'pos_sentinel_margin_evaluate_enabled',
+    'pos_sentinel_margin_threshold_pct',
+    'pos_sentinel_margin_skip_zero_cost',
+    'pos_sentinel_after_hours_enabled',
+    'pos_sentinel_business_hours_start',
+    'pos_sentinel_business_hours_end',
+    'pos_sentinel_after_hours_boost',
+)
 
 
 class ResConfigSettings(models.TransientModel):
@@ -30,8 +42,8 @@ class ResConfigSettings(models.TransientModel):
     pos_sentinel_alert_webhook_url = fields.Char(
         string='Webhook URL',
         config_parameter='pos_sentinel.alert_webhook_url',
-        help='Optional. URL to receive alerts as JSON POST '
-             '(Slack, Telegram bot, Discord, Twilio for WhatsApp/SMS).',
+        help='Optional. URL to receive alerts as JSON POST (Slack, Telegram, Discord '
+             'or any service that accepts it).',
     )
     pos_sentinel_alert_webhook_format = fields.Selection(
         [
@@ -84,7 +96,8 @@ class ResConfigSettings(models.TransientModel):
         config_parameter='pos_sentinel.business_hours_start',
         default=8.0,
         help='Start of business hours in 24h format (e.g. 8.0 = 08:00, 9.5 = 09:30). '
-             'Events outside this window are flagged as after-hours.',
+             'Events outside this window are flagged as after-hours. It may go past '
+             'midnight: from 18 to 2.',
     )
     pos_sentinel_business_hours_end = fields.Float(
         string='Business Hours End',
@@ -108,6 +121,23 @@ class ResConfigSettings(models.TransientModel):
              'risk levels faster (e.g. a Low event becomes Medium).',
     )
 
+    @api.model
+    def get_values(self):
+        values = super().get_values()
+        ICP = self.env['ir.config_parameter'].sudo()
+        for name in _KEPT_WHEN_EMPTY:
+            if ICP.get_param(self._fields[name].config_parameter) == 'False':
+                values[name] = False
+        return values
+
+    def set_values(self):
+        res = super().set_values()
+        ICP = self.env['ir.config_parameter'].sudo()
+        for name in _KEPT_WHEN_EMPTY:
+            if not self[name]:
+                ICP.set_param(self._fields[name].config_parameter, repr(self[name]))
+        return res
+
     def action_pos_sentinel_test_alert(self):
         """Send a test alert with sample data to verify the configuration."""
         self.ensure_one()
@@ -117,7 +147,7 @@ class ResConfigSettings(models.TransientModel):
             'tag': 'display_notification',
             'params': {
                 'title': 'POS Sentinel',
-                'message': 'Test alert sent. Check your email and webhook.',
+                'message': _('Test alert sent. Check your email and webhook.'),
                 'type': 'success',
                 'sticky': False,
             },

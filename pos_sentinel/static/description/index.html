@@ -53,7 +53,7 @@
       <tr valign="top">
         <td width="50%" style="padding:0 36px 32px 0;">
           <i class="fa fa-eye" style="color:#0A7C8A;font-size:19px;"></i>
-          <div style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;font-weight:700;color:#102338;font-size:18px;margin:13px 0 8px;">Shadow logger &mdash; 18 event types</div>
+          <div style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;font-weight:700;color:#102338;font-size:18px;margin:13px 0 8px;">Shadow logger &mdash; 15 event types</div>
           <div style="font-size:14.5px;line-height:1.68;color:#51607A;">Captures voids, discounts, refunds, price overrides, cash moves, session anomalies and more &mdash; silently, without touching the cashier&rsquo;s workflow.</div>
         </td>
         <td width="50%" style="padding:0 0 32px 36px;border-left:1px solid #E6EBF2;">
@@ -71,7 +71,7 @@
         <td style="padding:32px 0 32px 36px;border-top:1px solid #E6EBF2;border-left:1px solid #E6EBF2;">
           <i class="fa fa-bell" style="color:#0A7C8A;font-size:19px;"></i>
           <div style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;font-weight:700;color:#102338;font-size:18px;margin:13px 0 8px;">Real-time alerts</div>
-          <div style="font-size:14.5px;line-height:1.68;color:#51607A;">The instant a Critical event lands, Sentinel fires email and webhook alerts &mdash; Slack, Telegram, Discord or Twilio (WhatsApp / SMS). No waiting for a report.</div>
+          <div style="font-size:14.5px;line-height:1.68;color:#51607A;">The instant a Critical event lands, Sentinel fires email and webhook alerts &mdash; Slack, Telegram, Discord or any service that takes a JSON POST. No waiting for a report.</div>
         </td>
       </tr>
       <tr valign="top">
@@ -165,10 +165,10 @@
     <div style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;font-size:31px;color:#102338;font-weight:700;letter-spacing:-.4px;margin:13px 0 0;">Technical details</div>
     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;">
       <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;width:34%;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">ODOO&nbsp;VERSION</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">17.0 &middot; 18.0 &middot; 19.0 (Community &amp; Enterprise)</td></tr>
-      <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">MODULE&nbsp;VERSION</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">1.11.0 &middot; current across all series</td></tr>
-      <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">DETECTION</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">18 event types &middot; incl. negative-margin and low-margin sales</td></tr>
+      <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">MODULE&nbsp;VERSION</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">1.12.0 &middot; current across all series</td></tr>
+      <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">DETECTION</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">15 event types &middot; incl. negative-margin and low-margin sales</td></tr>
       <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">INTEGRITY</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">Chained HMAC-SHA256 with dynamic salt &middot; tamper- and deletion-evident</td></tr>
-      <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">ALERTS</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">Email + webhook &middot; Slack / Telegram / Discord / Twilio (WhatsApp / SMS)</td></tr>
+      <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">ALERTS</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">Email + webhook &middot; Slack / Telegram / Discord / any service that takes a JSON POST</td></tr>
       <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">REPORTS</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">Audit Report + Shift Report &middot; PDF (QWeb) and Excel</td></tr>
       <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">SECURITY</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">SSRF-hardened webhooks &middot; PII-minimised log &middot; separation of duties</td></tr>
       <tr><td style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#647688;font-size:11.5px;letter-spacing:1.5px;padding:15px 0;border-bottom:1px solid #E6EBF2;vertical-align:top;">LICENSE</td><td style="font-size:14.5px;line-height:1.68;color:#33425A;padding:15px 0;border-bottom:1px solid #E6EBF2;">OPL-1 (Odoo Proprietary) &middot; English &amp; Spanish included</td></tr>
@@ -209,14 +209,14 @@
       </td>
       <td width="50%" style="padding-left:36px;border-left:1px solid #E6EBF2;">
         <div style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;font-weight:700;color:#0A7C8A;font-size:17px;">What Security Sentinel adds</div>
-        <div style="font-size:14.5px;line-height:1.68;color:#51607A;margin-top:10px;">Seals every create, write and delete across your whole Odoo in a tamper-evident HMAC-SHA256 chain that not even an administrator can rewrite.</div>
+        <div style="font-size:14.5px;line-height:1.68;color:#51607A;margin-top:10px;">Seals the creates, writes and deletes of every model you choose in a tamper-evident HMAC-SHA256 chain: whoever edits or deletes an entry leaves the chain broken.</div>
       </td>
     </tr></table>
     <div style="font-size:15px;line-height:1.7;color:#33425A;max-width:640px;margin:30px 0 0;">
-      Run both and you cover the till and the database at once: one finds the fraud, the other makes the evidence impossible to erase.
+      Run both and you cover the till and the database at once: one finds the fraud, the other tells you if anybody touched the evidence.
     </div>
     <div style="margin-top:20px;">
-      <a href="https://apps.odoo.com/apps/modules/19.0/audit_security_sentinel" style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#0A7C8A;font-size:14px;font-weight:700;text-decoration:none;letter-spacing:.3px;">View Security Sentinel on the Apps Store&nbsp;&rarr;</a>
+      <a href="https://apps.odoo.com/apps/modules/17.0/audit_security_sentinel" style="font-family:'Lato','Segoe UI',-apple-system,Helvetica,Arial,sans-serif;color:#0A7C8A;font-size:14px;font-weight:700;text-decoration:none;letter-spacing:.3px;">View Security Sentinel on the Apps Store&nbsp;&rarr;</a>
     </div>
   </div>
 

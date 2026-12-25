@@ -3,29 +3,35 @@
 /**
  * POS Sentinel — Shadow Logger (Odoo 17)
  *
- * Patches POS models and components to silently capture fraud-relevant events.
+ * Patches POS models (Order, Orderline) and components (PosStore, Navbar,
+ * PaymentScreen) to silently capture fraud-relevant events.
  *
  * Odoo 17 naming conventions:
- * - Order class (not PosOrder) from @point_of_sale/app/store/models
- * - Orderline class (not PosOrderline) from @point_of_sale/app/store/models
- * - PosStore from @point_of_sale/app/store/pos_store
- * - PaymentScreen from @point_of_sale/app/screens/payment_screen/payment_screen
- * - Methods: removeOrderline (camelCase), add_paymentline/remove_paymentline (snake_case)
- * - Orderline methods: set_quantity, set_unit_price, set_discount (snake_case)
- * - Orderline parent: this.order (not order_id)
- * - Order total: get_total_with_tax() (not priceIncl)
- * - Refund: _isRefundOrder() (not isRefund)
- * - PosStore: removeOrder (singular), closePos (not closeSession)
+ * - Order and Orderline come from @point_of_sale/app/store/models
+ * - Methods: removeOrderline, but remove_paymentline, set_quantity, set_unit_price
+ *   and set_discount
+ * - A line has order, product, quantity and price
+ * - PosStore.removeOrder takes one order, also when it is finished or synchronized
+ * - The closing popup is opened by Navbar.closeSession, and PosStore.closePos goes
+ *   back to the back office
+ *
+ * POS models use the module-level getSentinel() from sentinel_service.js (PS-CR-09).
+ * POS components use this.env.services.
+ *
+ * The server records what goes through it: cash movements and the opening and
+ * closing of the session.
  *
  * Design principles:
  * - Fire-and-forget: errors never block the POS UI
  * - Zero overhead: no popups, no delays for the cashier
  * - Captures old/new values for forensic analysis
+ * - What the cashier types is logged when it is finished, not digit by digit
  */
 
 import { patch } from "@web/core/utils/patch";
 import { Order, Orderline } from "@point_of_sale/app/store/models";
 import { PosStore } from "@point_of_sale/app/store/pos_store";
+import { Navbar } from "@point_of_sale/app/navbar/navbar";
 import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment_screen";
 import { getSentinel } from "./sentinel_service";
 
@@ -39,7 +45,6 @@ function sentinel() {
 /** Extract POS context from a model instance (order or orderline) */
 function ctx(obj) {
     try {
-        // v17: Orderline uses this.order (not order_id)
         const order = obj.order || obj;
         return {
             pos_session_id: order.pos_session_id || false,
@@ -50,24 +55,38 @@ function ctx(obj) {
     }
 }
 
-// ─── Order patches ──────────────────────────────────────────────
+/**
+ * Quantity that leaves the order with a voided line. With the keypad, a line goes
+ * through zero before it is removed.
+ */
+function voidedQty(line, s) {
+    const typedOver = s.forgetTyping(line, "qty");
+    return typedOver > line.quantity ? typedOver : line.quantity || line.sentinelQty || 0;
+}
+
+// ─── Order patches ───────────────────────────────────────────────
 patch(Order.prototype, {
     /**
      * Capture: line removal (void)
-     * v17: removeOrderline is camelCase
      */
     removeOrderline(line) {
         const s = sentinel();
         if (s && line) {
             try {
+                // The price of a combo is in its components, removed along with it.
+                const qty = voidedQty(line, s);
+                const components = (line.getAllLinesInCombo?.() || []).filter((l) => l !== line);
                 s.logEvent("void_line", {
                     ...ctx(this),
-                    pos_order_id: this.id || false,
+                    pos_order_id: this.server_id || false,
                     product_id: line.product?.id || false,
-                    amount: (line.price || 0) * (line.quantity || 0),
+                    amount: components.reduce(
+                        (sum, l) => sum + (l.price || 0) * voidedQty(l, s),
+                        (line.price || 0) * qty
+                    ),
                     details: {
                         product_name: line.get_full_product_name?.() || "",
-                        qty: line.quantity || 0,
+                        qty,
                         price_unit: line.price || 0,
                         discount: line.discount || 0,
                         order_name: this.name || "",
@@ -81,16 +100,16 @@ patch(Order.prototype, {
     },
 
     /**
-     * Capture: payment line removal
-     * v17: remove_paymentline is snake_case
+     * Capture: payment line removal. Adding one is how every sale is paid, and the
+     * lines without an amount are discarded by the POS itself.
      */
     remove_paymentline(line) {
         const s = sentinel();
-        if (s && line) {
+        if (s && line?.amount) {
             try {
                 s.logEvent("payment_change", {
                     ...ctx(this),
-                    pos_order_id: this.id || false,
+                    pos_order_id: this.server_id || false,
                     amount: line.amount || 0,
                     details: {
                         action: "remove_payment",
@@ -105,129 +124,108 @@ patch(Order.prototype, {
         }
         return super.remove_paymentline(...arguments);
     },
-
-    /**
-     * Capture: payment line added
-     * v17: add_paymentline is snake_case
-     */
-    add_paymentline(payment_method) {
-        const result = super.add_paymentline(...arguments);
-        const s = sentinel();
-        if (s) {
-            try {
-                s.logEvent("payment_change", {
-                    ...ctx(this),
-                    pos_order_id: this.id || false,
-                    amount: 0,
-                    details: {
-                        action: "add_payment",
-                        payment_method: payment_method?.name || "",
-                        order_name: this.name || "",
-                    },
-                });
-            } catch (e) {
-                console.warn("[POS Sentinel] payment_change error:", e);
-            }
-        }
-        return result;
-    },
 });
 
-// ─── Orderline patches ──────────────────────────────────────────
+// ─── Orderline patches ───────────────────────────────────────────
 patch(Orderline.prototype, {
     /**
-     * Capture: quantity changes
-     * v17: set_quantity is snake_case, parent is this.order
+     * Capture: quantity reductions and negative quantities. Adding units is how a
+     * product is sold.
      */
     set_quantity(quantity, keep_price) {
         const oldQty = this.quantity;
         const result = super.set_quantity(...arguments);
         const s = sentinel();
 
-        if (s && oldQty !== this.quantity) {
-            try {
-                const eventType = this.quantity < 0 ? "negative_qty" : "line_qty_change";
-                s.logEvent(eventType, {
-                    ...ctx(this),
-                    pos_order_id: this.order?.id || false,
-                    product_id: this.product?.id || false,
-                    amount: (this.price || 0) * (this.quantity || 0),
-                    details: {
-                        product_name: this.get_full_product_name?.() || "",
-                        old_qty: oldQty,
-                        new_qty: this.quantity,
-                        price_unit: this.price || 0,
-                        order_name: this.order?.name || "",
-                    },
-                });
-            } catch (e) {
-                console.warn("[POS Sentinel] qty_change error:", e);
-            }
+        if (s && (this.quantity < oldQty || s.isTyping(this, "qty"))) {
+            const { quantity: qty, price: price_unit } = this;
+            s.whenTyped(this, "qty", oldQty, (before) => {
+                if (!qty) {
+                    this.sentinelQty = before;
+                }
+                if (qty < before) {
+                    return [qty < 0 ? "negative_qty" : "line_qty_change", {
+                        ...ctx(this),
+                        pos_order_id: this.order?.server_id || false,
+                        product_id: this.product?.id || false,
+                        // What leaves the order, or what is given back.
+                        amount: (price_unit || 0) * (qty < 0 ? qty : before - qty),
+                        details: {
+                            product_name: this.get_full_product_name?.() || "",
+                            old_qty: before,
+                            new_qty: qty,
+                            price_unit: price_unit || 0,
+                            order_name: this.order?.name || "",
+                        },
+                    }];
+                }
+            });
         }
         return result;
     },
 
     /**
-     * Capture: manual price overrides
-     * v17: set_unit_price is snake_case
+     * Capture: manual price overrides. The POS also sets prices by itself, with the
+     * pricelists and the barcodes that carry a price (labels of a scale): those lines
+     * are not marked as manual when it does.
      */
     set_unit_price(price) {
         const oldPrice = this.price;
         super.set_unit_price(...arguments);
         const s = sentinel();
 
-        if (s && oldPrice !== undefined && oldPrice !== this.price) {
-            try {
-                const diff = Math.abs(oldPrice - this.price);
-                if (diff > 0.01) {
-                    s.logEvent("price_override", {
+        if (s && this.price_type === "manual" && oldPrice !== undefined && oldPrice !== this.price) {
+            const { quantity: qty, price: price_unit, price_type } = this;
+            s.whenTyped(this, "price", oldPrice, (before) => {
+                if (Math.abs(before - price_unit) > 0.01) {
+                    return ["price_override", {
                         ...ctx(this),
-                        pos_order_id: this.order?.id || false,
+                        pos_order_id: this.order?.server_id || false,
                         product_id: this.product?.id || false,
-                        amount: this.price || 0,
+                        amount: price_unit || 0,
                         details: {
                             product_name: this.get_full_product_name?.() || "",
-                            old_price: oldPrice,
-                            new_price: this.price,
-                            qty: this.quantity || 0,
+                            old_price: before,
+                            new_price: price_unit,
+                            qty: qty || 0,
+                            price_type,
                             order_name: this.order?.name || "",
                         },
-                    });
+                    }];
                 }
-            } catch (e) {
-                console.warn("[POS Sentinel] price_override error:", e);
-            }
+            });
         }
     },
 
     /**
-     * Capture: discount changes
-     * v17: set_discount is snake_case
+     * Capture: discount changes. An order that is read again gets its discounts with
+     * this method too: those lines did not have any before.
      */
     set_discount(discount) {
         const oldDiscount = this.discount;
         super.set_discount(...arguments);
         const s = sentinel();
 
-        if (s && oldDiscount !== this.discount && this.discount > 0) {
-            try {
-                s.logEvent("discount", {
-                    ...ctx(this),
-                    pos_order_id: this.order?.id || false,
-                    product_id: this.product?.id || false,
-                    amount: (this.price || 0) * (this.quantity || 0) * ((this.discount || 0) / 100),
-                    details: {
-                        product_name: this.get_full_product_name?.() || "",
-                        old_discount: oldDiscount || 0,
-                        new_discount: this.discount,
-                        price_unit: this.price || 0,
-                        qty: this.quantity || 0,
-                        order_name: this.order?.name || "",
-                    },
-                });
-            } catch (e) {
-                console.warn("[POS Sentinel] discount error:", e);
-            }
+        if (s && oldDiscount !== undefined && oldDiscount !== this.discount && (this.discount > 0 || s.isTyping(this, "discount"))) {
+            const { quantity: qty, price: price_unit, discount: newDiscount } = this;
+            s.whenTyped(this, "discount", oldDiscount || 0, (before) => {
+                if (newDiscount > 0 && newDiscount !== before) {
+                    return ["discount", {
+                        ...ctx(this),
+                        pos_order_id: this.order?.server_id || false,
+                        product_id: this.product?.id || false,
+                        amount: (price_unit || 0) * (qty || 0) * (newDiscount / 100),
+                        details: {
+                            product_name: this.get_full_product_name?.() || "",
+                            old_discount: before,
+                            new_discount: newDiscount,
+                            price_unit: price_unit || 0,
+                            qty: qty || 0,
+                            order_name: this.order?.name || "",
+                        },
+                    }];
+                }
+            });
         }
     },
 });
@@ -235,25 +233,28 @@ patch(Orderline.prototype, {
 // ─── PosStore patches (has env.services) ─────────────────────────
 patch(PosStore.prototype, {
     /**
-     * Capture: order removal
-     * v17: removeOrder (singular, not deleteOrders batch)
+     * Capture: order deletion. This is also how the POS puts away the orders that are
+     * paid, and the ones that it reads again from the server or sends to another table.
      */
-    removeOrder(order, removeFromServer) {
+    removeOrder(order, removeFromServer = true) {
         const s = this.env?.services?.pos_sentinel || sentinel();
-        if (s && order) {
+        if (s && removeFromServer && order && !order.finalized) {
             try {
-                s.logEvent("order_delete", {
-                    pos_session_id: this.pos_session?.id ?? false,
-                    pos_config_id: this.config?.id ?? false,
-                    pos_order_id: order.id || false,
-                    amount: order.get_total_with_tax?.() || 0,
-                    details: {
-                        order_name: order.name || "",
-                        line_count: order.get_orderlines?.()?.length || 0,
-                        state: order.state || "",
-                        // PS-CR-10: do not capture customer PII (partner name).
-                    },
-                });
+                const lineCount = order.get_orderlines().length;
+                if (lineCount) {
+                    s.logEvent("order_delete", {
+                        ...ctx(order),
+                        pos_order_id: order.server_id || false,
+                        amount: order.get_total_with_tax?.() || 0,
+                        details: {
+                            order_name: order.name || "",
+                            line_count: lineCount,
+                            state: order.state || "draft",
+                            // PS-CR-10: do not capture customer PII (partner name)
+                            // in the immutable cashier-fraud log.
+                        },
+                    });
+                }
             } catch (e) {
                 console.warn("[POS Sentinel] order_delete error:", e);
             }
@@ -261,47 +262,63 @@ patch(PosStore.prototype, {
         return super.removeOrder(...arguments);
     },
 
-    /**
-     * Capture: session close + flush pending events
-     * v17: closePos (not closeSession)
-     */
+    /** Send what is pending before going back to the back office. */
     async closePos() {
-        const s = this.env?.services?.pos_sentinel || sentinel();
-        if (s) {
-            try {
-                s.logEvent("session_close", {
-                    pos_session_id: this.pos_session?.id ?? false,
-                    pos_config_id: this.config?.id ?? false,
-                    details: {
-                        session_name: this.pos_session?.name || "",
-                        cashier: this.get_cashier?.()?.name || "",
-                    },
-                });
-                await s.flushNow();
-            } catch (e) {
-                console.warn("[POS Sentinel] session_close error:", e);
-            }
-        }
+        await sentinelFlush(this.env);
         return await super.closePos(...arguments);
     },
 });
 
-// ─── PaymentScreen patches ───────────────────────────────────────
+/** The server records the closing of the session itself, when it is done. */
+async function sentinelFlush(env) {
+    try {
+        await (env?.services?.pos_sentinel || sentinel())?.flushNow();
+    } catch (e) {
+        console.warn("[POS Sentinel] flush error:", e);
+    }
+}
+
+// ─── Navbar patches (has env.services) ───────────────────────────
+patch(Navbar.prototype, {
+    /** Send what is pending before the closing popup opens. */
+    async closeSession() {
+        await sentinelFlush(this.env);
+        return await super.closeSession(...arguments);
+    },
+});
+
+// ─── PaymentScreen patches (has env.services) ────────────────────
 patch(PaymentScreen.prototype, {
+    async validateOrder(isForceValidate) {
+        this.sentinelForced = Boolean(isForceValidate);
+        return await super.validateOrder(...arguments);
+    },
+
     /**
-     * Capture: order validation (payment completed / refund)
-     * v17: validateOrder is camelCase, _isRefundOrder() for refund detection
+     * Capture: order paid / refund, after every check and confirmation. The screen may
+     * move on to the next order when it is done.
      */
-    async validateOrder(isForceValidate = false) {
-        const s = this.env?.services?.pos_sentinel || sentinel();
+    async _finalizeValidation() {
         const order = this.currentOrder;
-        if (s && order) {
+        const wasPaid = order?.finalized;
+        try {
+            return await super._finalizeValidation(...arguments);
+        } finally {
+            if (!wasPaid) {
+                this.sentinelLogPaid(order);
+            }
+        }
+    },
+
+    sentinelLogPaid(order) {
+        const s = this.env?.services?.pos_sentinel || sentinel();
+        // An order that the server rejected can be edited again.
+        if (s && order?.finalized) {
             try {
                 const isRefund = order._isRefundOrder?.() || false;
                 s.logEvent(isRefund ? "refund" : "order_complete", {
-                    pos_session_id: order.pos_session_id || false,
-                    pos_config_id: order.pos?.config?.id ?? false,
-                    pos_order_id: order.id || false,
+                    ...ctx(order),
+                    pos_order_id: order.server_id || false,
                     amount: order.get_total_with_tax?.() || 0,
                     details: {
                         order_name: order.name || "",
@@ -309,13 +326,12 @@ patch(PaymentScreen.prototype, {
                         total: order.get_total_with_tax?.() || 0,
                         is_refund: isRefund,
                         // PS-CR-10: do not capture customer PII (partner name).
-                        force_validate: isForceValidate,
+                        force_validate: this.sentinelForced,
                     },
                 });
             } catch (e) {
                 console.warn("[POS Sentinel] order_complete error:", e);
             }
         }
-        return await super.validateOrder(...arguments);
     },
 });

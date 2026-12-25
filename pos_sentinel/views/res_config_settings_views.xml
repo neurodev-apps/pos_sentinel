@@ -30,7 +30,7 @@
                     </setting>
                     <setting id="pos_sentinel_alert_webhook_url"
                              string="Webhook URL"
-                             help="Optional. POS Sentinel posts a JSON payload to this URL. Compatible with Slack, Telegram bots, Discord, and Twilio for WhatsApp/SMS."
+                             help="Optional. POS Sentinel posts a JSON payload to this URL. Compatible with Slack, Discord, Telegram (https://api.telegram.org/bot&lt;token&gt;/sendMessage?chat_id=&lt;chat&gt;) and any service that accepts a JSON POST."
                              invisible="not pos_sentinel_alert_enabled">
                         <field name="pos_sentinel_alert_webhook_url"
                                placeholder="https://hooks.slack.com/services/..."/>
@@ -80,15 +80,15 @@
                     </setting>
                     <setting id="pos_sentinel_business_hours_start"
                              string="Business Hours Start"
-                             help="Start of business hours in 24h format (e.g. 8.0 = 08:00)."
+                             help="Start of business hours, in 24h format. They may go past midnight: from 18:00 to 02:00."
                              invisible="not pos_sentinel_after_hours_enabled">
-                        <field name="pos_sentinel_business_hours_start"/>
+                        <field name="pos_sentinel_business_hours_start" widget="float_time"/>
                     </setting>
                     <setting id="pos_sentinel_business_hours_end"
                              string="Business Hours End"
-                             help="End of business hours in 24h format (e.g. 22.0 = 22:00)."
+                             help="End of business hours, in 24h format. The same hour as the start means open all day."
                              invisible="not pos_sentinel_after_hours_enabled">
-                        <field name="pos_sentinel_business_hours_end"/>
+                        <field name="pos_sentinel_business_hours_end" widget="float_time"/>
                     </setting>
                     <setting id="pos_sentinel_weekend_is_after_hours"
                              string="Weekends are after-hours"

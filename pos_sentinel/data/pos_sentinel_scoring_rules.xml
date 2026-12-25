@@ -5,6 +5,7 @@
     <!-- ═══════════════════════════════════════════════════════════
          Default Scoring Rules — sensible defaults out of the box.
          Users can customize via Settings > POS Sentinel > Scoring Rules.
+         They have no company: they are valid for all of them.
          ═══════════════════════════════════════════════════════════ -->
 
     <!-- Risk thresholds (ICP) -->
@@ -27,6 +28,7 @@
 
     <!-- ── Line Voids ────────────────────────────────────────── -->
     <record id="rule_void_line" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Line Void</field>
         <field name="event_type">void_line</field>
         <field name="base_score">15</field>
@@ -40,6 +42,7 @@
 
     <!-- ── Price Overrides ───────────────────────────────────── -->
     <record id="rule_price_override" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Price Override</field>
         <field name="event_type">price_override</field>
         <field name="base_score">20</field>
@@ -53,6 +56,7 @@
 
     <!-- ── Discounts ─────────────────────────────────────────── -->
     <record id="rule_discount" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Discount Applied</field>
         <field name="event_type">discount</field>
         <field name="base_score">12</field>
@@ -66,6 +70,7 @@
 
     <!-- ── Refunds ───────────────────────────────────────────── -->
     <record id="rule_refund" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Refund</field>
         <field name="event_type">refund</field>
         <field name="base_score">25</field>
@@ -79,6 +84,7 @@
 
     <!-- ── Cash Movements ────────────────────────────────────── -->
     <record id="rule_cash_out" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Cash Out</field>
         <field name="event_type">cash_out</field>
         <field name="base_score">20</field>
@@ -91,6 +97,7 @@
     </record>
 
     <record id="rule_cash_in" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Cash In</field>
         <field name="event_type">cash_in</field>
         <field name="base_score">5</field>
@@ -99,6 +106,7 @@
 
     <!-- ── Order Deletion ────────────────────────────────────── -->
     <record id="rule_order_delete" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Order Deleted</field>
         <field name="event_type">order_delete</field>
         <field name="base_score">30</field>
@@ -112,6 +120,7 @@
 
     <!-- ── Negative Quantity ─────────────────────────────────── -->
     <record id="rule_negative_qty" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Negative Quantity</field>
         <field name="event_type">negative_qty</field>
         <field name="base_score">20</field>
@@ -120,6 +129,7 @@
 
     <!-- ── Quantity Change ───────────────────────────────────── -->
     <record id="rule_qty_change" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Quantity Changed</field>
         <field name="event_type">line_qty_change</field>
         <field name="base_score">5</field>
@@ -131,6 +141,7 @@
 
     <!-- ── Payment Changes ───────────────────────────────────── -->
     <record id="rule_payment_change" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Payment Modified</field>
         <field name="event_type">payment_change</field>
         <field name="base_score">10</field>
@@ -142,6 +153,7 @@
 
     <!-- ── Order Complete (low risk, informational) ──────────── -->
     <record id="rule_order_complete" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Order Completed</field>
         <field name="event_type">order_complete</field>
         <field name="base_score">0</field>
@@ -150,6 +162,7 @@
 
     <!-- ── Session Events (informational) ────────────────────── -->
     <record id="rule_session_open" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Session Opened</field>
         <field name="event_type">session_open</field>
         <field name="base_score">5</field>
@@ -160,6 +173,7 @@
     </record>
 
     <record id="rule_session_close" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Session Closed</field>
         <field name="event_type">session_close</field>
         <field name="base_score">0</field>
@@ -168,6 +182,7 @@
 
     <!-- ── Margin Anomaly Detection ──────────────────────────── -->
     <record id="rule_negative_margin" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Negative Margin Sale</field>
         <field name="event_type">negative_margin</field>
         <field name="base_score">90</field>
@@ -180,6 +195,7 @@
     </record>
 
     <record id="rule_low_margin" model="pos.scoring.rule">
+        <field name="company_id" eval="False"/>
         <field name="name">Low Margin Sale</field>
         <field name="event_type">low_margin</field>
         <field name="base_score">35</field>

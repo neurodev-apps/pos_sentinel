@@ -7,12 +7,9 @@ import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, AccessError
 
-from ..models.pos_audit_event import EVENT_TYPES, RISK_LEVELS
+from ..models.pos_audit_event import CASHIER_GROUP, CASHIER_JOIN, CASHIER_NAME
 
 _logger = logging.getLogger(__name__)
-
-EVENT_TYPE_LABELS = dict(EVENT_TYPES)
-RISK_LEVEL_LABELS = dict(RISK_LEVELS)
 
 RISK_ORDER = ['critical', 'high', 'medium', 'low', 'none']
 
@@ -46,9 +43,9 @@ class PosSentinelShiftReportWizard(models.TransientModel):
         cr = self.env.cr
 
         # Per-cashier breakdown
-        cr.execute("""
+        cr.execute(f"""
             SELECT
-                COALESCE(rp.name, ru.login)          AS uname,
+                {CASHIER_NAME}                       AS uname,
                 COUNT(*)                              AS total_events,
                 COUNT(*) FILTER (WHERE pae.event_type = 'void_line')      AS voids,
                 COUNT(*) FILTER (WHERE pae.event_type = 'discount')       AS discounts,
@@ -56,29 +53,25 @@ class PosSentinelShiftReportWizard(models.TransientModel):
                 COUNT(*) FILTER (WHERE pae.event_type = 'price_override') AS price_overrides,
                 COUNT(*) FILTER (WHERE pae.event_type = 'cash_out')       AS cash_outs,
                 COALESCE(SUM(pae.risk_score), 0)     AS total_score,
-                MAX(pae.risk_level)                   AS worst_risk
-            FROM pos_audit_event pae
-            JOIN res_users ru ON pae.user_id = ru.id
-            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+                (ARRAY_AGG(pae.risk_level ORDER BY pae.risk_score DESC))[1] AS worst_risk
+            FROM pos_audit_event pae{CASHIER_JOIN}
             WHERE pae.pos_session_id = %s
-            GROUP BY rp.name, ru.login
+            GROUP BY {CASHIER_GROUP}
             ORDER BY total_score DESC
         """, [session.id])
         by_cashier = cr.dictfetchall()
 
         # Top 10 riskiest events
-        cr.execute("""
+        cr.execute(f"""
             SELECT
                 pae.create_date,
                 pae.event_type,
-                COALESCE(rp.name, ru.login) AS uname,
+                {CASHIER_NAME} AS uname,
                 pae.risk_level,
                 pae.risk_score,
                 pae.amount,
                 pae.is_justified
-            FROM pos_audit_event pae
-            JOIN res_users ru ON pae.user_id = ru.id
-            LEFT JOIN res_partner rp ON ru.partner_id = rp.id
+            FROM pos_audit_event pae{CASHIER_JOIN}
             WHERE pae.pos_session_id = %s
               AND pae.risk_level IN ('critical', 'high', 'medium')
             ORDER BY pae.risk_score DESC
@@ -94,7 +87,9 @@ class PosSentinelShiftReportWizard(models.TransientModel):
             GROUP BY risk_level
         """, [session.id])
         by_risk_raw = {r['risk_level']: r['cnt'] for r in cr.dictfetchall()}
-        by_risk = [(RISK_LEVEL_LABELS.get(rl, rl), by_risk_raw[rl])
+        type_labels = self.env['pos.audit.event']._get_labels('event_type')
+        risk_labels = self.env['pos.audit.event']._get_labels('risk_level')
+        by_risk = [(rl, risk_labels.get(rl, rl), by_risk_raw[rl])
                    for rl in RISK_ORDER if rl in by_risk_raw]
 
         # Totals
@@ -123,24 +118,31 @@ class PosSentinelShiftReportWizard(models.TransientModel):
             'by_risk': by_risk,
             'by_cashier': by_cashier,
             'top_events': top_events,
-            'event_label': EVENT_TYPE_LABELS,
-            'risk_label': RISK_LEVEL_LABELS,
+            'event_label': type_labels,
+            'risk_label': risk_labels,
             'company': self.env.company,
         }
+
+    def _local(self, dt):
+        """Write a date of the database (UTC) with the clock of the user."""
+        return fields.Datetime.context_timestamp(self, dt).strftime('%Y-%m-%d %H:%M:%S') if dt else ''
 
     # ── PDF ──────────────────────────────────────────────────────
 
     def action_generate_pdf(self):
         self.ensure_one()
+        return self.env.ref('pos_sentinel.action_report_sentinel_shift_pdf').report_action(self)
+
+    def _get_pdf_data(self):
+        """Content of the PDF. It is computed when printing, and never goes through the browser."""
         data = self._get_shift_data()
-        return self.env.ref(
-            'pos_sentinel.action_report_sentinel_shift_pdf'
-        ).report_action(self, data={'report_data': {
+        return {
             'session_name': data['session'].name,
-            'session_state': data['session'].state,
+            'session_state': dict(data['session']._fields['state']._description_selection(self.env)).get(
+                data['session'].state, ''),
             'config_name': data['session'].config_id.name,
-            'start_at': fields.Datetime.to_string(data['session'].start_at),
-            'stop_at': fields.Datetime.to_string(data['session'].stop_at) if data['session'].stop_at else '',
+            'start_at': self._local(data['session'].start_at),
+            'stop_at': self._local(data['session'].stop_at),
             'duration': data['duration'],
             'total_events': data['total_events'],
             'total_score': data['total_score'],
@@ -156,16 +158,18 @@ class PosSentinelShiftReportWizard(models.TransientModel):
                     'price_overrides': r['price_overrides'],
                     'cash_outs': r['cash_outs'],
                     'total_score': round(float(r['total_score']), 1),
-                    'worst_risk': RISK_LEVEL_LABELS.get(r['worst_risk'], ''),
+                    'worst_risk': r['worst_risk'],
+                    'worst_risk_label': data['risk_label'].get(r['worst_risk'], ''),
                 }
                 for r in data['by_cashier']
             ],
             'top_events': [
                 {
-                    'create_date': fields.Datetime.to_string(r['create_date']),
-                    'event_type': EVENT_TYPE_LABELS.get(r['event_type'], r['event_type']),
+                    'create_date': self._local(r['create_date']),
+                    'event_type': data['event_label'].get(r['event_type'], r['event_type']),
                     'uname': r['uname'],
-                    'risk_level': RISK_LEVEL_LABELS.get(r['risk_level'], ''),
+                    'risk_level': r['risk_level'],
+                    'risk_label': data['risk_label'].get(r['risk_level'], ''),
                     'risk_score': round(float(r['risk_score']), 1),
                     'amount': round(float(r['amount'] or 0), 2),
                     'is_justified': r['is_justified'],
@@ -173,7 +177,7 @@ class PosSentinelShiftReportWizard(models.TransientModel):
                 for r in data['top_events']
             ],
             'company_name': data['company'].name,
-        }})
+        }
 
     # ── Excel ────────────────────────────────────────────────────
 
@@ -210,29 +214,29 @@ class PosSentinelShiftReportWizard(models.TransientModel):
         ws.set_column('A:A', 28)
         ws.set_column('B:B', 18)
 
-        ws.write(0, 0, 'POS Sentinel — Shift Report', title_fmt)
-        ws.write(1, 0, f"Session: {session.name}")
-        ws.write(2, 0, f"POS Config: {session.config_id.name}")
-        ws.write(3, 0, f"Start: {fields.Datetime.to_string(session.start_at)}")
-        ws.write(4, 0, f"End: {fields.Datetime.to_string(session.stop_at) if session.stop_at else 'Open'}")
-        ws.write(5, 0, f"Duration: {data['duration']}")
-        ws.write(6, 0, f"Company: {data['company'].name}")
+        ws.write(0, 0, _('POS Sentinel — Shift Report'), title_fmt)
+        ws.write(1, 0, _('Session: %s', session.name))
+        ws.write(2, 0, _('Point of Sale: %s', session.config_id.name))
+        ws.write(3, 0, _('Start: %s', self._local(session.start_at)))
+        ws.write(4, 0, _('End: %s', self._local(session.stop_at) or _('Open')))
+        ws.write(5, 0, _('Duration: %s', data['duration']))
+        ws.write(6, 0, _('Company: %s', data['company'].name))
 
         row = 8
-        ws.write(row, 0, 'Totals', sub_fmt); ws.write(row, 1, '', sub_fmt); row += 1
-        ws.write(row, 0, 'Total Audit Events'); ws.write(row, 1, data['total_events'], num_fmt); row += 1
-        ws.write(row, 0, 'Total Risk Score'); ws.write(row, 1, data['total_score'], score_fmt); row += 1
-        ws.write(row, 0, 'Tampered Records'); ws.write(row, 1, data['tampered'], num_fmt); row += 1
+        ws.write(row, 0, _('Totals'), sub_fmt); ws.write(row, 1, '', sub_fmt); row += 1
+        ws.write(row, 0, _('Total Events')); ws.write(row, 1, data['total_events'], num_fmt); row += 1
+        ws.write(row, 0, _('Total Risk Score')); ws.write(row, 1, data['total_score'], score_fmt); row += 1
+        ws.write(row, 0, _('Tampered Records')); ws.write(row, 1, data['tampered'], num_fmt); row += 1
 
         row += 1
-        ws.write(row, 0, 'By Risk Level', sub_fmt); ws.write(row, 1, 'Count', sub_fmt); row += 1
-        for label, count in data['by_risk']:
+        ws.write(row, 0, _('By Risk Level'), sub_fmt); ws.write(row, 1, _('Count'), sub_fmt); row += 1
+        for _level, label, count in data['by_risk']:
             ws.write(row, 0, label); ws.write(row, 1, count, num_fmt); row += 1
 
         # ── Sheet 2: By Cashier ───────────────────────────────────
         ws2 = wb.add_worksheet('By Cashier')
-        cashier_headers = ['Cashier', 'Events', 'Voids', 'Discounts', 'Refunds',
-                           'Price Overrides', 'Cash Outs', 'Risk Score', 'Worst Risk']
+        cashier_headers = [_('Cashier'), _('Events'), _('Voids'), _('Discounts'), _('Refunds'),
+                           _('Price Overrides'), _('Cash Outs'), _('Risk Score'), _('Worst Risk')]
         widths2 = [25, 10, 10, 12, 12, 16, 12, 14, 14]
         for i, (h, w) in enumerate(zip(cashier_headers, widths2)):
             ws2.set_column(i, i, w)
@@ -248,11 +252,12 @@ class PosSentinelShiftReportWizard(models.TransientModel):
             ws2.write(ri, 5, r['price_overrides'], fmt or num_fmt)
             ws2.write(ri, 6, r['cash_outs'], fmt or num_fmt)
             ws2.write(ri, 7, round(float(r['total_score']), 1), fmt or score_fmt)
-            ws2.write(ri, 8, RISK_LEVEL_LABELS.get(r['worst_risk'], ''), fmt)
+            ws2.write(ri, 8, data['risk_label'].get(r['worst_risk'], ''), fmt)
 
         # ── Sheet 3: Top Events ───────────────────────────────────
         ws3 = wb.add_worksheet('Top Events')
-        event_headers = ['Date', 'Event Type', 'Cashier', 'Risk Level', 'Risk Score', 'Amount', 'Justified']
+        event_headers = [_('Date'), _('Event Type'), _('Cashier'), _('Risk Level'), _('Risk Score'),
+                         _('Amount'), _('Justified')]
         widths3 = [20, 20, 25, 14, 12, 14, 10]
         for i, (h, w) in enumerate(zip(event_headers, widths3)):
             ws3.set_column(i, i, w)
@@ -260,13 +265,13 @@ class PosSentinelShiftReportWizard(models.TransientModel):
 
         for ri, r in enumerate(data['top_events'], 1):
             fmt = red_fmt if r['risk_level'] in ('critical', 'high') else yellow_fmt
-            ws3.write(ri, 0, fields.Datetime.to_string(r['create_date']), fmt)
-            ws3.write(ri, 1, EVENT_TYPE_LABELS.get(r['event_type'], r['event_type']), fmt)
+            ws3.write(ri, 0, self._local(r['create_date']), fmt)
+            ws3.write(ri, 1, data['event_label'].get(r['event_type'], r['event_type']), fmt)
             ws3.write(ri, 2, r['uname'], fmt)
-            ws3.write(ri, 3, RISK_LEVEL_LABELS.get(r['risk_level'], ''), fmt)
+            ws3.write(ri, 3, data['risk_label'].get(r['risk_level'], ''), fmt)
             ws3.write(ri, 4, round(float(r['risk_score']), 1), fmt or score_fmt)
             ws3.write(ri, 5, round(float(r['amount'] or 0), 2), fmt or num_fmt)
-            ws3.write(ri, 6, 'Yes' if r['is_justified'] else '', fmt)
+            ws3.write(ri, 6, _('Yes') if r['is_justified'] else '', fmt)
 
         wb.close()
         output.seek(0)
@@ -290,3 +295,18 @@ class PosSentinelShiftReportWizard(models.TransientModel):
         if self.report_format == 'pdf':
             return self.action_generate_pdf()
         return self.action_generate_xlsx()
+
+
+class PosSentinelShiftReport(models.AbstractModel):
+    _name = 'report.pos_sentinel.report_sentinel_shift_pdf_template'
+    _description = 'POS Sentinel Shift Report'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        wizards = self.env['pos.sentinel.shift.report.wizard'].browse(docids)
+        return {
+            'doc_ids': docids,
+            'doc_model': wizards._name,
+            'docs': wizards,
+            'reports': {wizard.id: wizard._get_pdf_data() for wizard in wizards},
+        }

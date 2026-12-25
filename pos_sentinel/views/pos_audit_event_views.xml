@@ -13,6 +13,7 @@
                 <field name="create_date" string="Date"/>
                 <field name="event_type"/>
                 <field name="user_id"/>
+                <field name="employee_id" optional="show"/>
                 <field name="pos_config_id" optional="show"/>
                 <field name="pos_session_id" optional="hide"/>
                 <field name="pos_order_id" optional="show"/>
@@ -71,7 +72,7 @@
                     </div>
                     <div class="oe_title">
                         <h1>
-                            <field name="event_label"/>
+                            <field name="display_name"/>
                         </h1>
                     </div>
                     <group>
@@ -144,6 +145,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="user_id"/>
+                <field name="employee_id"/>
                 <field name="event_type"/>
                 <field name="pos_config_id"/>
                 <field name="pos_session_id"/>
@@ -152,9 +154,9 @@
                 <separator/>
                 <filter name="filter_today" string="Today"
                         domain="[('create_date', '>=', datetime.datetime.combine(context_today(), datetime.time(0,0,0)))]"/>
-                <filter name="filter_this_week" string="Esta Semana"
+                <filter name="filter_this_week" string="This Week"
                         domain="[('create_date', '>=', (context_today() - relativedelta(days=context_today().weekday())))]"/>
-                <filter name="filter_this_month" string="Este Mes"
+                <filter name="filter_this_month" string="This Month"
                         domain="[('create_date', '>=', context_today().strftime('%Y-%m-01'))]"/>
                 <separator/>
                 <filter name="filter_critical" string="Critical"
@@ -198,6 +200,8 @@
                         context="{'group_by': 'risk_level'}"/>
                 <filter name="group_user" string="User"
                         context="{'group_by': 'user_id'}"/>
+                <filter name="group_employee" string="Employee"
+                        context="{'group_by': 'employee_id'}"/>
                 <filter name="group_pos_config" string="POS Config"
                         context="{'group_by': 'pos_config_id'}"/>
                 <filter name="group_session" string="Session"
